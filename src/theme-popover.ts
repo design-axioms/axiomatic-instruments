@@ -72,10 +72,13 @@ interface ChannelLocalState {
   hexInvalid: boolean;
 }
 
+let popoverUid = 0;
+
 export class AxmThemePopover extends LitElement {
   controller?: ReactiveThemeController;
   controllerOptions?: ReactiveThemeControllerOptions;
 
+  #uid = ++popoverUid;
   #unsubscribe: (() => void) | undefined;
   #resetStatus = "";
   #channels: Record<ChannelRole, ChannelLocalState> = {
@@ -451,7 +454,7 @@ export class AxmThemePopover extends LitElement {
                 <label class="theme-regime-choice">
                   <input
                     type="radio"
-                    name="site-regime"
+                    name=${`axm-regime-${this.#uid}`}
                     value=${value}
                     .checked=${regime === value}
                     autocomplete="off"

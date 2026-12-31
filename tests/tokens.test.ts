@@ -95,6 +95,16 @@ describe("@design-axioms/instruments/tokens", () => {
       "```html",
       '<Token name=".surface-card" />',
       "```",
+      "",
+      "~~~html",
+      '<Token name=".text-high" />',
+      "~~~",
+      "",
+      "````markdown",
+      "```html",
+      '<Token name=".border-interactive" />',
+      "```",
+      "````",
     ].join("\n");
     const output = compileColorDocMarkup(input, {
       apcaReferenceHref: "/color/reference/apca/",
@@ -102,5 +112,11 @@ describe("@design-axioms/instruments/tokens", () => {
     assert.ok(output.includes("axm-token-surface surface-card"));
     assert.ok(output.includes('href="/color/reference/apca/"'));
     assert.ok(output.includes('```html\n<Token name=".surface-card" />\n```'));
+    assert.ok(output.includes('~~~html\n<Token name=".text-high" />\n~~~'));
+    assert.ok(
+      output.includes(
+        '````markdown\n```html\n<Token name=".border-interactive" />\n```\n````',
+      ),
+    );
   });
 });

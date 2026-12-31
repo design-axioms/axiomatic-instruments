@@ -354,47 +354,80 @@ export interface CompileColorDocOptions {
   readonly apcaReferenceHref?: string;
 }
 
+function compileNonFencedSegment(
+  segment: string,
+  options?: CompileColorDocOptions,
+): string {
+  return segment
+    .replace(/<Token\s+name="([^"]+)"\s*\/>/g, (_match, name: string) =>
+      renderTokenPillHtml(name, name),
+    )
+    .replace(/<ApcaBadge\s+([^>]+?)\s*\/>/g, (_match, attrs: string) => {
+      const numAttr = (key: string): number | undefined => {
+        const m = new RegExp(`:?${key}="([\\d.]+)"`).exec(attrs);
+        return m ? Number(m[1]) : undefined;
+      };
+      const strAttr = (key: string): string | undefined => {
+        const m = new RegExp(`(?:^|\\s)${key}="([^"]+)"`).exec(attrs);
+        return m?.[1];
+      };
+      const value = numAttr("value");
+      if (value === undefined || Number.isNaN(value)) return _match;
+      const target = numAttr("target");
+      const label = strAttr("label");
+      const status = parseApcaStatus(strAttr("status"));
+      const badgeOpts: ApcaBadgeOptions = {
+        ...(target === undefined ? {} : { target }),
+        ...(label === undefined ? {} : { label }),
+        ...(status === undefined ? {} : { status }),
+        ...(options?.apcaReferenceHref
+          ? { href: options.apcaReferenceHref }
+          : {}),
+      };
+      return renderApcaBadgeHtml(value, badgeOpts);
+    });
+}
+
 /**
  * Build-time transform that compiles `<Token name="..." />` and
  * `<ApcaBadge :value="95" :target="95" ... />` tags in Markdown into 0 KB static
- * Light-DOM HTML. Leaves fenced code blocks untouched.
+ * Light-DOM HTML. Leaves fenced code blocks (backtick or tilde, 3+ chars) untouched.
  */
 export function compileColorDocMarkup(
   markdown: string,
   options?: CompileColorDocOptions,
 ): string {
-  const segments = markdown.split(/(```[\s\S]*?```)/g);
-  return segments
-    .map((segment, index) => {
-      if (index % 2 === 1) return segment;
-      return segment
-        .replace(/<Token\s+name="([^"]+)"\s*\/>/g, (_match, name: string) =>
-          renderTokenPillHtml(name, name),
-        )
-        .replace(/<ApcaBadge\s+([^>]+?)\s*\/>/g, (_match, attrs: string) => {
-          const numAttr = (key: string): number | undefined => {
-            const m = new RegExp(`:?${key}="([\\d.]+)"`).exec(attrs);
-            return m ? Number(m[1]) : undefined;
-          };
-          const strAttr = (key: string): string | undefined => {
-            const m = new RegExp(`(?:^|\\s)${key}="([^"]+)"`).exec(attrs);
-            return m?.[1];
-          };
-          const value = numAttr("value");
-          if (value === undefined || Number.isNaN(value)) return _match;
-          const target = numAttr("target");
-          const label = strAttr("label");
-          const status = parseApcaStatus(strAttr("status"));
-          const badgeOpts: ApcaBadgeOptions = {
-            ...(target === undefined ? {} : { target }),
-            ...(label === undefined ? {} : { label }),
-            ...(status === undefined ? {} : { status }),
-            ...(options?.apcaReferenceHref
-              ? { href: options.apcaReferenceHref }
-              : {}),
-          };
-          return renderApcaBadgeHtml(value, badgeOpts);
-        });
-    })
-    .join("");
+  const lines = markdown.split(/(\r?\n)/);
+  const out: string[] = [];
+  let fenceChar: "`" | "~" | null = null;
+  let fenceLen = 0;
+
+  for (let i = 0; i < lines.length; i += 2) {
+    const line = lines[i] ?? "";
+    const eol = lines[i + 1] ?? "";
+
+    if (fenceChar === null) {
+      const open = /^ {0,3}(`{3,}|~{3,})/.exec(line);
+      if (open) {
+        const delim = open[1]!;
+        // Backtick info strings cannot contain backticks in CommonMark.
+        if (delim[0] === "~" || !line.slice(open[0].length).includes("`")) {
+          fenceChar = delim[0] as "`" | "~";
+          fenceLen = delim.length;
+          out.push(line, eol);
+          continue;
+        }
+      }
+      out.push(compileNonFencedSegment(line, options), eol);
+    } else {
+      out.push(line, eol);
+      const close = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(line);
+      if (close && close[1]![0] === fenceChar && close[1]!.length >= fenceLen) {
+        fenceChar = null;
+        fenceLen = 0;
+      }
+    }
+  }
+
+  return out.join("");
 }

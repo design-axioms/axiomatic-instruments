@@ -254,6 +254,7 @@ export class AxmSpecimenElement extends BaseElement {
   #abort: AbortController | undefined;
   #themeUnsub: (() => void) | undefined;
   #resizeObserver: ResizeObserver | undefined;
+  #childObserver: MutationObserver | undefined;
   #widthCtrl: WidthControl | undefined;
   #initialized = false;
   #uid = ++specimenUid;
@@ -262,6 +263,7 @@ export class AxmSpecimenElement extends BaseElement {
   #actualWidth = 0;
   #lens: SpecimenLens = "normal";
 
+  #chrome: HTMLElement | null = null;
   #track: HTMLElement | null = null;
   #viewport: HTMLElement | null = null;
   #stage: HTMLElement | null = null;
@@ -270,6 +272,7 @@ export class AxmSpecimenElement extends BaseElement {
   #numberInput: HTMLInputElement | null = null;
   #epistemicBadge: HTMLElement | null = null;
   #iframe: HTMLIFrameElement | null = null;
+  #iframeAbort: AbortController | undefined;
 
   themeStore?: ThemeStore;
 
@@ -355,27 +358,14 @@ export class AxmSpecimenElement extends BaseElement {
       this.#postToIframe();
     });
 
-    if (this.#iframe) {
-      this.#iframe.addEventListener("load", () => this.#postToIframe(), {
-        signal,
+    this.#bindIframe();
+
+    this.#childObserver?.disconnect();
+    if (typeof MutationObserver !== "undefined") {
+      this.#childObserver = new MutationObserver(() => {
+        this.#adoptLateChildren();
       });
-      window.addEventListener(
-        "message",
-        (event: MessageEvent) => {
-          if (event.origin !== window.location.origin) return;
-          if (event.source !== this.#iframe?.contentWindow) return;
-          const data = event.data as SpecimenStateMessage | null;
-          if (data && data.type === "axm-specimen-state") {
-            this.dispatchEvent(
-              new CustomEvent("axm-specimen-state", {
-                bubbles: true,
-                detail: data,
-              }),
-            );
-          }
-        },
-        { signal },
-      );
+      this.#childObserver.observe(this, { childList: true });
     }
 
     this.#syncEpistemicBadge();
@@ -386,12 +376,66 @@ export class AxmSpecimenElement extends BaseElement {
   disconnectedCallback(): void {
     this.#abort?.abort();
     this.#abort = undefined;
+    this.#iframeAbort?.abort();
+    this.#iframeAbort = undefined;
     this.#themeUnsub?.();
     this.#themeUnsub = undefined;
     this.#resizeObserver?.disconnect();
     this.#resizeObserver = undefined;
+    this.#childObserver?.disconnect();
+    this.#childObserver = undefined;
     this.#widthCtrl?.cancel();
     this.#widthCtrl = undefined;
+  }
+
+  #bindIframe(): void {
+    const found =
+      this.#stage?.querySelector<HTMLIFrameElement>("iframe") ?? null;
+    if (found === this.#iframe && this.#iframeAbort) return;
+    this.#iframeAbort?.abort();
+    this.#iframeAbort = undefined;
+    this.#iframe = found;
+    if (!found) return;
+
+    this.#iframeAbort = new AbortController();
+    const { signal } = this.#iframeAbort;
+    found.addEventListener("load", () => this.#postToIframe(), { signal });
+    window.addEventListener(
+      "message",
+      (event: MessageEvent) => {
+        if (event.origin !== window.location.origin) return;
+        if (event.source !== this.#iframe?.contentWindow) return;
+        const data = event.data as SpecimenStateMessage | null;
+        if (data && data.type === "axm-specimen-state") {
+          this.dispatchEvent(
+            new CustomEvent("axm-specimen-state", {
+              bubbles: true,
+              detail: data,
+            }),
+          );
+        }
+      },
+      { signal },
+    );
+    this.#postToIframe();
+  }
+
+  #adoptLateChildren(): void {
+    if (!this.#stage || !this.#chrome) return;
+    const extras = [...this.childNodes].filter((node) => node !== this.#chrome);
+    if (extras.length === 0) return;
+    for (const node of extras) {
+      if (
+        node instanceof HTMLElement &&
+        node.classList.contains("axm-specimen-stage")
+      ) {
+        this.#stage.append(...node.childNodes);
+        node.remove();
+      } else {
+        this.#stage.append(node);
+      }
+    }
+    this.#bindIframe();
   }
 
   attributeChangedCallback(
@@ -493,6 +537,7 @@ export class AxmSpecimenElement extends BaseElement {
 
     const chrome = document.createElement("div");
     chrome.className = "axm-specimen-chrome";
+    this.#chrome = chrome;
 
     const header = document.createElement("div");
     header.className = "axm-specimen-bar";

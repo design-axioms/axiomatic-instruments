@@ -241,16 +241,26 @@ test("declarative <axm-json>, <axm-prose>, and <axm-specimen> upgrade and isolat
   expect(lateHydrated.val).toBe(true);
   expect(lateHydrated.text).toContain("hydratedLate");
 
-  // 7. Specimen viewport respects explicit min-width below 160px.
-  const narrowWidth = await page.evaluate(() => {
+  // 7. Specimen viewport respects explicit min-width below 160px and adopts late-arriving children into the stage.
+  const narrowInfo = await page.evaluate(async () => {
     const el = document.createElement("axm-specimen");
     el.setAttribute("min-width", "80");
     el.setAttribute("width", "120");
     document.body.append(el);
+    const lateChild = document.createElement("p");
+    lateChild.className = "late-child";
+    lateChild.textContent = "Arrived after connection";
+    el.append(lateChild);
+    await new Promise((r) => setTimeout(r, 20));
     const vp = el.querySelector<HTMLElement>(".axm-specimen-viewport")!;
-    return Math.round(vp.getBoundingClientRect().width);
+    const stage = el.querySelector<HTMLElement>(".axm-specimen-stage")!;
+    return {
+      width: Math.round(vp.getBoundingClientRect().width),
+      inStage: stage.contains(lateChild),
+    };
   });
-  expect(narrowWidth).toBe(120);
+  expect(narrowInfo.width).toBe(120);
+  expect(narrowInfo.inStage).toBe(true);
 });
 
 test(".dark bridge, .fc-simulate, and real forced-colors: active propagate into Shadow DOM without white-on-white borders", async ({
