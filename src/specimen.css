@@ -1,0 +1,236 @@
+/*
+ * Light-DOM styles for `<axm-specimen>` inside `@layer axm.instruments` using
+ * Baseline donut `@scope (.axm-specimen) to (.axm-specimen-stage)` so chrome
+ * rules never leak into authored specimen HTML.
+ *
+ * Inside unlayered Tailwind Typography `.prose` containers, wrap `<axm-specimen>`
+ * in `.not-prose` (or layer `.prose` below `axm.instruments`).
+ */
+@layer axm.tokens,
+       axm.surfaces,
+       axm.states,
+       axm.utilities,
+       axm.layout,
+       axm.elements,
+       axm.typebook,
+       axm.instruments,
+       axm.site,
+       axm.sim,
+       axm.regimes;
+
+@layer axm.instruments {
+  @scope (.axm-specimen) to (.axm-specimen-stage) {
+    :scope {
+      display: block;
+      margin-block: 1.25rem;
+      min-inline-size: 0;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .axm-specimen-sr-only {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .axm-specimen-chrome {
+      display: grid;
+      gap: 0.75rem;
+      padding: 0.85rem;
+      border: 1px solid var(--axm-border-decorative, currentColor);
+      border-radius: 0.6rem;
+      background: var(--axm-surface-subtle, var(--axm-surface, transparent));
+      color: var(--axm-text-high, inherit);
+    }
+
+    .axm-specimen-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem 0.85rem;
+      padding-block-end: 0.65rem;
+      border-block-end: 1px solid var(--axm-border-decorative, currentColor);
+    }
+
+    .axm-specimen-label {
+      font-size: 0.82rem;
+      font-weight: 650;
+      color: var(--axm-text-high, inherit);
+    }
+
+    .axm-specimen-epistemic {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.1rem 0.5rem;
+      border-radius: 999px;
+      border: 1px solid var(--axm-border-decorative, currentColor);
+      font: 500 0.72rem/1.4 var(--axm-font-mono, ui-monospace, monospace);
+      color: var(--axm-text-subtle, inherit);
+      background: var(--axm-surface, transparent);
+    }
+
+    .axm-specimen-lenses {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 2px;
+      margin: 0;
+      padding: 2px;
+      min-inline-size: 0;
+      border-radius: 6px;
+      border: 1px solid var(--axm-border-decorative, currentColor);
+      background: var(--axm-surface, transparent);
+    }
+
+    .axm-specimen-lens {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-block-size: 28px;
+      padding: 0.18rem 0.6rem;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      font-size: 0.78rem;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    @media (forced-colors: none) {
+      .axm-specimen-lens input[type="radio"] {
+        appearance: none;
+        -webkit-appearance: none;
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        border-radius: inherit;
+        cursor: pointer;
+      }
+
+      .axm-specimen-lens:has(input:checked) {
+        border-color: var(--axm-border-interactive, currentColor);
+        background: var(
+          --axm-surface-subtle,
+          color-mix(in oklch, currentColor 8%, transparent)
+        );
+        font-weight: 650;
+      }
+
+      .axm-specimen-lens input[type="radio"]:focus-visible {
+        outline: 2px solid var(--axm-text-link, currentColor);
+        outline-offset: -2px;
+      }
+    }
+
+    .axm-specimen-width-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      margin-inline-start: auto;
+    }
+
+    .axm-specimen-range {
+      inline-size: 7.5rem;
+      cursor: pointer;
+    }
+
+    .axm-specimen-number {
+      inline-size: 4.5rem;
+      min-block-size: 28px;
+      padding: 0.1rem 0.35rem;
+      border: 1px solid var(--axm-border-interactive, currentColor);
+      border-radius: 4px;
+      background: var(--axm-surface, transparent);
+      color: var(--axm-text-high, inherit);
+      font: 500 0.76rem/1.4 var(--axm-font-mono, ui-monospace, monospace);
+      font-variant-numeric: tabular-nums;
+      text-align: end;
+    }
+
+    .axm-specimen-unit {
+      font: 500 0.74rem/1 var(--axm-font-mono, ui-monospace, monospace);
+      color: var(--axm-text-subtle, inherit);
+    }
+
+    .axm-specimen-track {
+      min-inline-size: 0;
+      overflow-x: auto;
+    }
+
+    .axm-specimen-viewport-row {
+      display: flex;
+      align-items: stretch;
+      inline-size: fit-content;
+      max-inline-size: 100%;
+    }
+
+    .axm-specimen-viewport {
+      position: relative;
+      inline-size: min(
+        var(--axm-specimen-track-max, 100%),
+        var(--axm-specimen-width, 100%)
+      );
+      min-inline-size: var(--axm-specimen-min-width, 0px);
+      flex: 0 1 auto;
+    }
+
+    .axm-specimen-grip {
+      flex: none;
+      inline-size: 14px;
+      cursor: ew-resize;
+      touch-action: pan-y;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .axm-specimen-grip::before {
+      content: "";
+      inline-size: 4px;
+      block-size: min(44px, 50%);
+      border-radius: 999px;
+      background: var(--axm-border-interactive, currentColor);
+      opacity: 0.75;
+    }
+
+    .axm-specimen-grip[data-dragging="true"]::before,
+    .axm-specimen-grip:hover::before {
+      opacity: 1;
+      background: var(--axm-text-high, currentColor);
+    }
+
+    @media (forced-colors: active) {
+      .axm-specimen-chrome,
+      .axm-specimen-bar,
+      .axm-specimen-lenses,
+      .axm-specimen-epistemic {
+        border-color: CanvasText;
+      }
+
+      .axm-specimen-number {
+        border-color: ButtonText;
+      }
+
+      .axm-specimen-lens {
+        gap: 0.3rem;
+      }
+
+      .axm-specimen-grip::before {
+        background: ButtonText;
+      }
+    }
+  }
+}

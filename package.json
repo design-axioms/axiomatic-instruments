@@ -1,0 +1,144 @@
+{
+  "name": "@design-axioms/instruments",
+  "version": "0.1.0-beta.0",
+  "description": "Domain-blind reading, inspection, and live specimen surfaces built on Axiomatic's --axm-* solved token contract.",
+  "keywords": [
+    "accessibility",
+    "apca",
+    "axiomatic",
+    "design-system",
+    "diff",
+    "forced-colors",
+    "instruments",
+    "json",
+    "lit",
+    "specimen",
+    "web-components"
+  ],
+  "homepage": "https://axioms.design/",
+  "bugs": {
+    "url": "https://github.com/design-axioms/axiomatic-instruments/issues"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/design-axioms/axiomatic-instruments.git"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@10.26.2",
+  "exports": {
+    "./tokens": {
+      "design-axioms:source": "./src/tokens.ts",
+      "types": "./dist/tokens.d.ts",
+      "default": "./dist/tokens.js"
+    },
+    "./tokens.css": {
+      "design-axioms:source": "./src/tokens.css",
+      "default": "./dist/tokens.css"
+    },
+    "./controls.css": {
+      "design-axioms:source": "./src/controls.css",
+      "default": "./dist/controls.css"
+    },
+    "./json": {
+      "design-axioms:source": "./src/json/index.ts",
+      "types": "./dist/json/index.d.ts",
+      "default": "./dist/json/index.js"
+    },
+    "./json/presentation": {
+      "design-axioms:source": "./src/json/presentation.ts",
+      "types": "./dist/json/presentation.d.ts",
+      "default": "./dist/json/presentation.js"
+    },
+    "./json/structured-string": {
+      "design-axioms:source": "./src/json/structured-string.ts",
+      "types": "./dist/json/structured-string.d.ts",
+      "default": "./dist/json/structured-string.js"
+    },
+    "./prose": {
+      "design-axioms:source": "./src/prose/index.ts",
+      "types": "./dist/prose/index.d.ts",
+      "default": "./dist/prose/index.js"
+    },
+    "./prose/changes": {
+      "design-axioms:source": "./src/prose/changes.ts",
+      "types": "./dist/prose/changes.d.ts",
+      "default": "./dist/prose/changes.js"
+    },
+    "./prose/reading": {
+      "design-axioms:source": "./src/prose/reading.ts",
+      "types": "./dist/prose/reading.d.ts",
+      "default": "./dist/prose/reading.js"
+    },
+    "./specimen": {
+      "design-axioms:source": "./src/specimen.ts",
+      "types": "./dist/specimen.d.ts",
+      "default": "./dist/specimen.js"
+    },
+    "./specimen.css": {
+      "design-axioms:source": "./src/specimen.css",
+      "default": "./dist/specimen.css"
+    },
+    "./theme-store": {
+      "design-axioms:source": "./src/theme-store.ts",
+      "types": "./dist/theme-store.d.ts",
+      "default": "./dist/theme-store.js"
+    },
+    "./theme": {
+      "design-axioms:source": "./src/theme.ts",
+      "types": "./dist/theme.d.ts",
+      "default": "./dist/theme.js"
+    },
+    "./theme.css": {
+      "design-axioms:source": "./src/theme-popover.css",
+      "default": "./dist/theme-popover.css"
+    },
+    "./standalone.css": {
+      "design-axioms:source": "./src/standalone.css",
+      "default": "./dist/standalone.css"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "beta"
+  },
+  "scripts": {
+    "generate:standalone": "node scripts/generate-standalone-css.ts",
+    "build": "pnpm generate:standalone && tsc -p tsconfig.build.json && node scripts/copy-css.ts",
+    "check": "tsc -p tsconfig.json",
+    "format": "prettier --ignore-path .prettierignore --write \"src/**/*.{ts,css}\" \"scripts/**/*.ts\" \"tests/**/*.ts\" \"package.json\" \"tsconfig*.json\"",
+    "format:check": "prettier --ignore-path .prettierignore --check \"src/**/*.{ts,css}\" \"scripts/**/*.ts\" \"tests/**/*.ts\" \"package.json\" \"tsconfig*.json\"",
+    "test": "node --test \"tests/*.test.ts\"",
+    "test:browser": "pnpm build && playwright test",
+    "verify": "pnpm check && pnpm format:check && pnpm build && pnpm test && pnpm test:browser",
+    "clean": "rm -rf dist *.tsbuildinfo",
+    "prepublishOnly": "pnpm build"
+  },
+  "dependencies": {
+    "@design-axioms/color": "^0.1.0-beta.0",
+    "lit": "^3.3.3"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.0",
+    "@types/node": "^24.10.4",
+    "esbuild": "^0.25.12",
+    "prettier": "^3.5.3",
+    "typescript": "^5.9.3"
+  },
+  "release-plan": {
+    "semverIncrementAs": {
+      "major": "prerelease",
+      "minor": "prerelease",
+      "patch": "prerelease"
+    },
+    "semverIncrementTag": "beta",
+    "publishTag": "beta"
+  }
+}
