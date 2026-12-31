@@ -243,29 +243,27 @@ export class AxmThemePopover extends LitElement {
         ? `oklch(0.6 ${local.chroma} ${local.hue})`
         : "oklch(0.55 0 0)";
     const sliderVars = `--hue: ${local.hue}; --chroma: ${local.chroma}`;
-    const hueId = `site-${role}-hue`;
-    const chromaId = `site-${role}-chroma`;
-    const hexId = `site-${role}-hex-input`;
-    const hexErrorId = `site-${role}-hex-error`;
+    const prefix = `axm-theme-${this.#uid}`;
+    const hueId = `${prefix}-${role}-hue`;
+    const chromaId = `${prefix}-${role}-chroma`;
+    const hexId = `${prefix}-${role}-hex-input`;
+    const hexErrorId = `${prefix}-${role}-hex-error`;
+    const landmarksId = `${prefix}-hue-landmarks`;
 
     return html`
       <details
         class="theme-channel border-decorative"
-        name="axm-theme-channels"
+        name=${`${prefix}-channels`}
         ?open=${role === "brand"}
       >
         <summary class="theme-channel-summary">
           <span
             class="theme-channel-dot"
-            id=${`site-${role}-dot`}
             aria-hidden="true"
             style=${`background: ${dotBg}`}
           ></span>
           <span class="theme-channel-name">${title}</span>
-          <span
-            class="mono text-subtle theme-channel-hex"
-            id=${`site-${role}-hex`}
-            aria-hidden="true"
+          <span class="mono text-subtle theme-channel-hex" aria-hidden="true"
             >${hex}</span
           >
           <span
@@ -288,7 +286,7 @@ export class AxmThemePopover extends LitElement {
                 max="360"
                 step="1"
                 .value=${String(Math.round(local.hue))}
-                list="site-hue-landmarks"
+                list=${landmarksId}
                 aria-label=${`${title} hue`}
                 autocomplete="off"
                 style=${sliderVars}
@@ -306,10 +304,7 @@ export class AxmThemePopover extends LitElement {
                 `,
               )}
             </span>
-            <span
-              class="mono text-subtle theme-slider-val"
-              id=${`site-${role}-hue-val`}
-            >
+            <span class="mono text-subtle theme-slider-val">
               ${Math.round(local.hue)}&deg;
             </span>
           </div>
@@ -346,10 +341,7 @@ export class AxmThemePopover extends LitElement {
                   : null
               }
             </span>
-            <span
-              class="mono text-subtle theme-slider-val"
-              id=${`site-${role}-chroma-val`}
-            >
+            <span class="mono text-subtle theme-slider-val">
               ${local.chroma.toFixed(2)}
             </span>
           </div>
@@ -417,12 +409,11 @@ export class AxmThemePopover extends LitElement {
     const regime = ctrl?.getState().regime ?? "default";
     const modified = ctrl?.isModified() ?? false;
 
+    const prefix = `axm-theme-${this.#uid}`;
     return html`
-      <div class="axm-env-controls" id="axm-environment-controls">
-        <p id="site-theme-reset-status" class="sr-only" role="status">
-          ${this.#resetStatus}
-        </p>
-        <datalist id="site-hue-landmarks">
+      <div class="axm-env-controls">
+        <p class="sr-only" role="status">${this.#resetStatus}</p>
+        <datalist id=${`${prefix}-hue-landmarks`}>
           ${HUE_LANDMARKS.map(
             (item) =>
               html`<option
@@ -439,7 +430,6 @@ export class AxmThemePopover extends LitElement {
             >
             <button
               type="button"
-              id="site-theme-reset"
               class="theme-reset-btn text-subtle"
               aria-disabled=${String(!modified)}
               @click=${() => this.#onResetClick()}

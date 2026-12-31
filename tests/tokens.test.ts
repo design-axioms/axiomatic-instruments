@@ -91,6 +91,9 @@ describe("@design-axioms/instruments/tokens", () => {
   it("compiles <Token> and <ApcaBadge> in Markdown while skipping fenced code blocks", () => {
     const input = [
       'Use <Token name=".surface-card" /> with <ApcaBadge :value="95" :target="95" />.',
+      "<Token",
+      '  name=".hue-brand"',
+      "/>",
       "",
       "```html",
       '<Token name=".surface-card" />',
@@ -110,6 +113,7 @@ describe("@design-axioms/instruments/tokens", () => {
       apcaReferenceHref: "/color/reference/apca/",
     });
     assert.ok(output.includes("axm-token-surface surface-card"));
+    assert.ok(output.includes("axm-token-hue surface-card hue-brand"));
     assert.ok(output.includes('href="/color/reference/apca/"'));
     assert.ok(output.includes('```html\n<Token name=".surface-card" />\n```'));
     assert.ok(output.includes('~~~html\n<Token name=".text-high" />\n~~~'));

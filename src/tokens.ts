@@ -399,8 +399,16 @@ export function compileColorDocMarkup(
 ): string {
   const lines = markdown.split(/(\r?\n)/);
   const out: string[] = [];
+  let plainBuf = "";
   let fenceChar: "`" | "~" | null = null;
   let fenceLen = 0;
+
+  const flushPlain = () => {
+    if (plainBuf.length > 0) {
+      out.push(compileNonFencedSegment(plainBuf, options));
+      plainBuf = "";
+    }
+  };
 
   for (let i = 0; i < lines.length; i += 2) {
     const line = lines[i] ?? "";
@@ -410,15 +418,15 @@ export function compileColorDocMarkup(
       const open = /^ {0,3}(`{3,}|~{3,})/.exec(line);
       if (open) {
         const delim = open[1]!;
-        // Backtick info strings cannot contain backticks in CommonMark.
         if (delim[0] === "~" || !line.slice(open[0].length).includes("`")) {
+          flushPlain();
           fenceChar = delim[0] as "`" | "~";
           fenceLen = delim.length;
           out.push(line, eol);
           continue;
         }
       }
-      out.push(compileNonFencedSegment(line, options), eol);
+      plainBuf += line + eol;
     } else {
       out.push(line, eol);
       const close = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(line);
@@ -429,5 +437,6 @@ export function compileColorDocMarkup(
     }
   }
 
+  flushPlain();
   return out.join("");
 }
