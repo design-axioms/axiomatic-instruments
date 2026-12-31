@@ -181,7 +181,8 @@ export function jsonCopyText(value: unknown): string | null {
     if (current === null || typeof current !== "object") return true;
     if (
       ancestors.has(current) ||
-      Object.getOwnPropertySymbols(current).length > 0
+      Object.getOwnPropertySymbols(current).length > 0 ||
+      typeof (current as { toJSON?: unknown }).toJSON === "function"
     )
       return false;
     const keys = Object.keys(current);

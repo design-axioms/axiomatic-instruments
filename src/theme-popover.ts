@@ -220,9 +220,11 @@ export class AxmThemePopover extends LitElement {
     const local = this.#channels[role];
     local.editingHex = false;
     local.hexInvalid = false;
+    local.hexDraft = hex.toLowerCase();
     const parsed = parseKeyColor(hex);
     if (parsed) local.anchorChroma = parsed.chroma;
     this.controller?.setKeyColor(role, hex);
+    this.requestUpdate();
   }
 
   #onRegimeChange(value: AccessibilityRegime, event: Event): void {

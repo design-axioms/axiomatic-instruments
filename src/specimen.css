@@ -170,18 +170,26 @@
       overflow-x: auto;
     }
 
+    .axm-specimen-viewport-row {
+      display: flex;
+      align-items: stretch;
+      inline-size: fit-content;
+      max-inline-size: 100%;
+    }
+
     .axm-specimen-viewport {
       position: relative;
-      inline-size: min(100%, var(--axm-specimen-width, 100%));
+      inline-size: min(
+        var(--axm-specimen-track-max, 100%),
+        var(--axm-specimen-width, 100%)
+      );
       min-inline-size: var(--axm-specimen-min-width, 0px);
-      padding-inline-end: 14px;
+      flex: 0 1 auto;
     }
 
     .axm-specimen-grip {
-      position: absolute;
-      inset-block: 0;
-      inset-inline-end: 0;
-      inline-size: 12px;
+      flex: none;
+      inline-size: 14px;
       cursor: ew-resize;
       touch-action: pan-y;
       display: flex;

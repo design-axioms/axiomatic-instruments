@@ -264,6 +264,9 @@ export class AxmSpecimenElement extends BaseElement {
   #lens: SpecimenLens = "normal";
 
   #chrome: HTMLElement | null = null;
+  #header: HTMLElement | null = null;
+  #labelEl: HTMLElement | null = null;
+  #lensesEl: HTMLFieldSetElement | null = null;
   #track: HTMLElement | null = null;
   #viewport: HTMLElement | null = null;
   #stage: HTMLElement | null = null;
@@ -455,6 +458,10 @@ export class AxmSpecimenElement extends BaseElement {
       if (Number.isFinite(parsed)) this.setWidth(parsed);
     } else if (name === "data-epistemic") {
       this.#syncEpistemicBadge();
+    } else if (name === "label") {
+      this.#syncLabel();
+    } else if (name === "lenses") {
+      this.#syncLensesChrome();
     } else if (name === "min-width" || name === "max-width") {
       this.#applyWidth(true);
     }
@@ -472,7 +479,10 @@ export class AxmSpecimenElement extends BaseElement {
 
   #upperLimit(): number {
     const max = this.#maxLimit();
-    const available = this.#track?.clientWidth ?? 0;
+    const gripWidth = this.#grip ? 14 : 0;
+    const rawAvailable = this.#track?.clientWidth ?? 0;
+    const available =
+      rawAvailable > gripWidth ? rawAvailable - gripWidth : rawAvailable;
     return available > 0 ? Math.min(max, available) : max;
   }
 
@@ -487,6 +497,10 @@ export class AxmSpecimenElement extends BaseElement {
     this.#viewport.style.setProperty(
       "--axm-specimen-min-width",
       `${Math.round(lower)}px`,
+    );
+    this.#viewport.style.setProperty(
+      "--axm-specimen-track-max",
+      `${Math.round(upper)}px`,
     );
 
     const minStr = String(Math.round(lower));
@@ -541,14 +555,13 @@ export class AxmSpecimenElement extends BaseElement {
 
     const header = document.createElement("div");
     header.className = "axm-specimen-bar";
+    this.#header = header;
 
-    const label = this.getAttribute("label");
-    if (label) {
-      const title = document.createElement("span");
-      title.className = "axm-specimen-label";
-      title.textContent = label;
-      header.append(title);
-    }
+    const title = document.createElement("span");
+    title.className = "axm-specimen-label";
+    title.hidden = true;
+    this.#labelEl = title;
+    header.append(title);
 
     const badge = document.createElement("span");
     badge.className = "axm-specimen-epistemic";
@@ -556,34 +569,11 @@ export class AxmSpecimenElement extends BaseElement {
     this.#epistemicBadge = badge;
     header.append(badge);
 
-    const lenses = this.#declaredLenses();
-    if (lenses.length > 0) {
-      const fieldset = document.createElement("fieldset");
-      fieldset.className = "axm-specimen-lenses";
-      const legend = document.createElement("legend");
-      legend.className = "axm-specimen-sr-only";
-      legend.textContent = "Inspection lens";
-      fieldset.append(legend);
-
-      const groupName = `axm-specimen-lens-${this.#uid}`;
-      for (const lens of lenses) {
-        const lbl = document.createElement("label");
-        lbl.className = "axm-specimen-lens";
-        const radio = document.createElement("input");
-        radio.type = "radio";
-        radio.name = groupName;
-        radio.value = lens;
-        radio.checked = lens === this.#lens;
-        radio.addEventListener("change", () => {
-          if (radio.checked) this.lens = lens;
-        });
-        const text = document.createElement("span");
-        text.textContent = LENS_LABELS[lens];
-        lbl.append(radio, text);
-        fieldset.append(lbl);
-      }
-      header.append(fieldset);
-    }
+    const fieldset = document.createElement("fieldset");
+    fieldset.className = "axm-specimen-lenses";
+    fieldset.hidden = true;
+    this.#lensesEl = fieldset;
+    header.append(fieldset);
 
     if (!this.hasAttribute("no-width-control")) {
       const widthGroup = document.createElement("div");
@@ -610,30 +600,92 @@ export class AxmSpecimenElement extends BaseElement {
       header.append(widthGroup);
     }
 
-    if (header.childElementCount > 0) {
-      chrome.append(header);
-    }
+    chrome.append(header);
 
     const track = document.createElement("div");
     track.className = "axm-specimen-track";
     this.#track = track;
 
+    const row = document.createElement("div");
+    row.className = "axm-specimen-viewport-row";
+
     const viewport = document.createElement("div");
     viewport.className = "axm-specimen-viewport";
     this.#viewport = viewport;
     viewport.append(stage);
+    row.append(viewport);
 
     if (!this.hasAttribute("no-width-control")) {
       const grip = document.createElement("div");
       grip.className = "axm-specimen-grip";
       grip.setAttribute("aria-hidden", "true");
       this.#grip = grip;
-      viewport.append(grip);
+      row.append(grip);
     }
 
-    track.append(viewport);
+    track.append(row);
     chrome.append(track);
     this.replaceChildren(chrome);
+
+    this.#syncLabel();
+    this.#syncLensesChrome();
+    this.#syncHeaderVisibility();
+  }
+
+  #syncLabel(): void {
+    if (!this.#labelEl) return;
+    const label = this.getAttribute("label");
+    if (label) {
+      this.#labelEl.textContent = label;
+      this.#labelEl.hidden = false;
+    } else {
+      this.#labelEl.textContent = "";
+      this.#labelEl.hidden = true;
+    }
+    this.#syncHeaderVisibility();
+  }
+
+  #syncLensesChrome(): void {
+    if (!this.#lensesEl) return;
+    const lenses = this.#declaredLenses();
+    if (lenses.length === 0) {
+      this.#lensesEl.replaceChildren();
+      this.#lensesEl.hidden = true;
+      this.#syncHeaderVisibility();
+      return;
+    }
+    const legend = document.createElement("legend");
+    legend.className = "axm-specimen-sr-only";
+    legend.textContent = "Inspection lens";
+    const groupName = `axm-specimen-lens-${this.#uid}`;
+    const children: Node[] = [legend];
+    for (const lens of lenses) {
+      const lbl = document.createElement("label");
+      lbl.className = "axm-specimen-lens";
+      const radio = document.createElement("input");
+      radio.type = "radio";
+      radio.name = groupName;
+      radio.value = lens;
+      radio.checked = lens === this.#lens;
+      radio.addEventListener("change", () => {
+        if (radio.checked) this.lens = lens;
+      });
+      const text = document.createElement("span");
+      text.textContent = LENS_LABELS[lens];
+      lbl.append(radio, text);
+      children.push(lbl);
+    }
+    this.#lensesEl.replaceChildren(...children);
+    this.#lensesEl.hidden = false;
+    this.#syncHeaderVisibility();
+  }
+
+  #syncHeaderVisibility(): void {
+    if (!this.#header) return;
+    const hasVisibleChild = [...this.#header.children].some(
+      (child) => !(child as HTMLElement).hidden,
+    );
+    this.#header.hidden = !hasVisibleChild;
   }
 
   #syncLensRadios(): void {
@@ -654,6 +706,7 @@ export class AxmSpecimenElement extends BaseElement {
     } else {
       this.#epistemicBadge.hidden = true;
     }
+    this.#syncHeaderVisibility();
   }
 
   #postToIframe(): void {

@@ -63,4 +63,11 @@ test("collectionLabel, collectionPreviews, nonJsonValueLabel, and jsonCopyText p
   const circular: Record<string, unknown> = {};
   circular["self"] = circular;
   assert.equal(jsonCopyText(circular), null);
+
+  const sneaky = { count: 2 };
+  Object.defineProperty(sneaky, "toJSON", {
+    value: () => ({ count: 999 }),
+    enumerable: false,
+  });
+  assert.equal(jsonCopyText(sneaky), null);
 });

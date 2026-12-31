@@ -241,26 +241,33 @@ test("declarative <axm-json>, <axm-prose>, and <axm-specimen> upgrade and isolat
   expect(lateHydrated.val).toBe(true);
   expect(lateHydrated.text).toContain("hydratedLate");
 
-  // 7. Specimen viewport respects explicit min-width below 160px and adopts late-arriving children into the stage.
+  // 7. Specimen viewport gives the stage the exact reported width (grip sits outside),
+  // adopts late children, and reacts to post-connection label/lenses attribute updates.
   const narrowInfo = await page.evaluate(async () => {
     const el = document.createElement("axm-specimen");
     el.setAttribute("min-width", "80");
     el.setAttribute("width", "120");
     document.body.append(el);
+    el.setAttribute("label", "Dynamic specimen");
+    el.setAttribute("lenses", "normal focus");
     const lateChild = document.createElement("p");
     lateChild.className = "late-child";
     lateChild.textContent = "Arrived after connection";
     el.append(lateChild);
     await new Promise((r) => setTimeout(r, 20));
-    const vp = el.querySelector<HTMLElement>(".axm-specimen-viewport")!;
     const stage = el.querySelector<HTMLElement>(".axm-specimen-stage")!;
     return {
-      width: Math.round(vp.getBoundingClientRect().width),
+      stageWidth: Math.round(stage.getBoundingClientRect().width),
       inStage: stage.contains(lateChild),
+      labelText: el.querySelector(".axm-specimen-label")?.textContent,
+      lensCount: el.querySelectorAll('.axm-specimen-lenses input[type="radio"]')
+        .length,
     };
   });
-  expect(narrowInfo.width).toBe(120);
+  expect(narrowInfo.stageWidth).toBe(120);
   expect(narrowInfo.inStage).toBe(true);
+  expect(narrowInfo.labelText).toBe("Dynamic specimen");
+  expect(narrowInfo.lensCount).toBe(2);
 });
 
 test(".dark bridge, .fc-simulate, and real forced-colors: active propagate into Shadow DOM without white-on-white borders", async ({
