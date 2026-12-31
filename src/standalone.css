@@ -1,0 +1,128 @@
+/*
+ * GENERATED FILE — DO NOT EDIT DIRECTLY.
+ * Run `pnpm generate:standalone` to regenerate from @design-axioms/color.
+ *
+ * Pre-solved Axiomatic `--axm-*` token bridge for hosts that do not load
+ * @design-axioms/color (such as Next.js, Tailwind, or standalone dashboards).
+ * Provides APCA-verified light/dark defaults via `light-dark()`, high-contrast
+ * and Forced Colors overrides, and `.dark` / `[data-theme]` `color-scheme`
+ * bridges so Shadow-DOM and Light-DOM instruments adapt without host glue.
+ */
+@layer axm.tokens,
+       axm.surfaces,
+       axm.states,
+       axm.utilities,
+       axm.layout,
+       axm.elements,
+       axm.typebook,
+       axm.instruments,
+       axm.site,
+       axm.sim,
+       axm.regimes;
+
+@property --axm-hue {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --axm-chroma {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@layer axm.tokens {
+  :root {
+    color-scheme: light dark;
+    --axm-hue: 0;
+    --axm-chroma: 0;
+    --axm-surface: light-dark(oklch(0.9750 calc(var(--axm-chroma) * (1 - abs(2 * 0.9750 - 1))) var(--axm-hue)), oklch(0.1000 calc(var(--axm-chroma) * (1 - abs(2 * 0.1000 - 1))) var(--axm-hue)));
+    --axm-surface-subtle: light-dark(oklch(0.9550 calc(var(--axm-chroma) * (1 - abs(2 * 0.9550 - 1))) var(--axm-hue)), oklch(0.1800 calc(var(--axm-chroma) * (1 - abs(2 * 0.1800 - 1))) var(--axm-hue)));
+    --axm-text-high: light-dark(oklch(0.2024 calc(var(--axm-chroma) * (1 - abs(2 * 0.2024 - 1))) var(--axm-hue)), oklch(0.9657 calc(var(--axm-chroma) * (1 - abs(2 * 0.9657 - 1))) var(--axm-hue)));
+    --axm-text-strong: light-dark(oklch(0.3072 calc(var(--axm-chroma) * (1 - abs(2 * 0.3072 - 1))) var(--axm-hue)), oklch(0.9416 calc(var(--axm-chroma) * (1 - abs(2 * 0.9416 - 1))) var(--axm-hue)));
+    --axm-text-subtle: light-dark(oklch(0.3658 calc(var(--axm-chroma) * (1 - abs(2 * 0.3658 - 1))) var(--axm-hue)), oklch(0.9174 calc(var(--axm-chroma) * (1 - abs(2 * 0.9174 - 1))) var(--axm-hue)));
+    --axm-text-subtlest: light-dark(oklch(0.5000 calc(var(--axm-chroma) * (1 - abs(2 * 0.5000 - 1))) var(--axm-hue)), oklch(0.8406 calc(var(--axm-chroma) * (1 - abs(2 * 0.8406 - 1))) var(--axm-hue)));
+    --axm-text-link: light-dark(oklch(0.45 0.16 250), oklch(0.76 0.14 250));
+    --axm-text-disabled: light-dark(oklch(0.5000 calc(var(--axm-chroma) * (1 - abs(2 * 0.5000 - 1))) var(--axm-hue)), oklch(0.8406 calc(var(--axm-chroma) * (1 - abs(2 * 0.8406 - 1))) var(--axm-hue)));
+    --axm-border-decorative: light-dark(oklch(0.9112 calc(var(--axm-chroma) * (1 - abs(2 * 0.9112 - 1))) var(--axm-hue)), oklch(0.3886 calc(var(--axm-chroma) * (1 - abs(2 * 0.3886 - 1))) var(--axm-hue)));
+    --axm-border-interactive: light-dark(oklch(0.8030 calc(var(--axm-chroma) * (1 - abs(2 * 0.8030 - 1))) var(--axm-hue)), oklch(0.5642 calc(var(--axm-chroma) * (1 - abs(2 * 0.5642 - 1))) var(--axm-hue)));
+    --axm-border-critical: light-dark(oklch(0.4585 calc(var(--axm-chroma) * (1 - abs(2 * 0.4585 - 1))) var(--axm-hue)), oklch(0.8685 calc(var(--axm-chroma) * (1 - abs(2 * 0.8685 - 1))) var(--axm-hue)));
+    --axm-positive: light-dark(oklch(0.47 0.14 148), oklch(0.78 0.15 148));
+    --axm-negative: light-dark(oklch(0.50 0.19 25), oklch(0.74 0.16 22));
+  }
+
+  .dark,
+  [data-theme="dark"] {
+    color-scheme: dark;
+  }
+
+  [data-theme="light"] {
+    color-scheme: light;
+  }
+}
+
+@layer axm.sim {
+  :where(.hc-simulate) {
+    --axm-surface: light-dark(oklch(0.9900 calc(var(--axm-chroma) * (1 - abs(2 * 0.9900 - 1))) var(--axm-hue)), oklch(0.0400 calc(var(--axm-chroma) * (1 - abs(2 * 0.0400 - 1))) var(--axm-hue)));
+    --axm-surface-subtle: light-dark(oklch(0.9820 calc(var(--axm-chroma) * (1 - abs(2 * 0.9820 - 1))) var(--axm-hue)), oklch(0.0720 calc(var(--axm-chroma) * (1 - abs(2 * 0.0720 - 1))) var(--axm-hue)));
+    --axm-text-high: light-dark(oklch(0.2748 calc(var(--axm-chroma) * (1 - abs(2 * 0.2748 - 1))) var(--axm-hue)), oklch(0.9657 calc(var(--axm-chroma) * (1 - abs(2 * 0.9657 - 1))) var(--axm-hue)));
+    --axm-text-strong: light-dark(oklch(0.2748 calc(var(--axm-chroma) * (1 - abs(2 * 0.2748 - 1))) var(--axm-hue)), oklch(0.9657 calc(var(--axm-chroma) * (1 - abs(2 * 0.9657 - 1))) var(--axm-hue)));
+    --axm-text-subtle: light-dark(oklch(0.3426 calc(var(--axm-chroma) * (1 - abs(2 * 0.3426 - 1))) var(--axm-hue)), oklch(0.9416 calc(var(--axm-chroma) * (1 - abs(2 * 0.9416 - 1))) var(--axm-hue)));
+    --axm-text-subtlest: light-dark(oklch(0.3961 calc(var(--axm-chroma) * (1 - abs(2 * 0.3961 - 1))) var(--axm-hue)), oklch(0.9174 calc(var(--axm-chroma) * (1 - abs(2 * 0.9174 - 1))) var(--axm-hue)));
+    --axm-border-decorative: light-dark(oklch(0.9264 calc(var(--axm-chroma) * (1 - abs(2 * 0.9264 - 1))) var(--axm-hue)), oklch(0.3886 calc(var(--axm-chroma) * (1 - abs(2 * 0.3886 - 1))) var(--axm-hue)));
+    --axm-border-interactive: light-dark(oklch(0.8187 calc(var(--axm-chroma) * (1 - abs(2 * 0.8187 - 1))) var(--axm-hue)), oklch(0.5642 calc(var(--axm-chroma) * (1 - abs(2 * 0.5642 - 1))) var(--axm-hue)));
+    --axm-border-critical: light-dark(oklch(0.4837 calc(var(--axm-chroma) * (1 - abs(2 * 0.4837 - 1))) var(--axm-hue)), oklch(0.8685 calc(var(--axm-chroma) * (1 - abs(2 * 0.8685 - 1))) var(--axm-hue)));
+  }
+
+  :where(.fc-simulate) {
+    --axm-surface: light-dark(#ffffff, #000000);
+    --axm-surface-subtle: light-dark(#ffffff, #000000);
+    --axm-text-high: light-dark(#000000, #ffffff);
+    --axm-text-strong: light-dark(#000000, #ffffff);
+    --axm-text-subtle: light-dark(#000000, #ffffff);
+    --axm-text-subtlest: light-dark(#000000, #ffffff);
+    --axm-text-link: light-dark(#0000ee, #ffff00);
+    --axm-border-decorative: light-dark(#000000, #ffffff);
+    --axm-border-interactive: light-dark(#000000, #ffffff);
+    --axm-border-critical: light-dark(#000000, #ffffff);
+    --axm-positive: light-dark(#000000, #ffffff);
+    --axm-negative: light-dark(#000000, #ffffff);
+  }
+}
+
+@layer axm.regimes {
+  @media (prefers-contrast: more) {
+    :root {
+      --axm-surface: light-dark(oklch(0.9900 calc(var(--axm-chroma) * (1 - abs(2 * 0.9900 - 1))) var(--axm-hue)), oklch(0.0400 calc(var(--axm-chroma) * (1 - abs(2 * 0.0400 - 1))) var(--axm-hue)));
+      --axm-surface-subtle: light-dark(oklch(0.9820 calc(var(--axm-chroma) * (1 - abs(2 * 0.9820 - 1))) var(--axm-hue)), oklch(0.0720 calc(var(--axm-chroma) * (1 - abs(2 * 0.0720 - 1))) var(--axm-hue)));
+      --axm-text-high: light-dark(oklch(0.2748 calc(var(--axm-chroma) * (1 - abs(2 * 0.2748 - 1))) var(--axm-hue)), oklch(0.9657 calc(var(--axm-chroma) * (1 - abs(2 * 0.9657 - 1))) var(--axm-hue)));
+      --axm-text-strong: light-dark(oklch(0.2748 calc(var(--axm-chroma) * (1 - abs(2 * 0.2748 - 1))) var(--axm-hue)), oklch(0.9657 calc(var(--axm-chroma) * (1 - abs(2 * 0.9657 - 1))) var(--axm-hue)));
+      --axm-text-subtle: light-dark(oklch(0.3426 calc(var(--axm-chroma) * (1 - abs(2 * 0.3426 - 1))) var(--axm-hue)), oklch(0.9416 calc(var(--axm-chroma) * (1 - abs(2 * 0.9416 - 1))) var(--axm-hue)));
+      --axm-text-subtlest: light-dark(oklch(0.3961 calc(var(--axm-chroma) * (1 - abs(2 * 0.3961 - 1))) var(--axm-hue)), oklch(0.9174 calc(var(--axm-chroma) * (1 - abs(2 * 0.9174 - 1))) var(--axm-hue)));
+      --axm-border-decorative: light-dark(oklch(0.9264 calc(var(--axm-chroma) * (1 - abs(2 * 0.9264 - 1))) var(--axm-hue)), oklch(0.3886 calc(var(--axm-chroma) * (1 - abs(2 * 0.3886 - 1))) var(--axm-hue)));
+      --axm-border-interactive: light-dark(oklch(0.8187 calc(var(--axm-chroma) * (1 - abs(2 * 0.8187 - 1))) var(--axm-hue)), oklch(0.5642 calc(var(--axm-chroma) * (1 - abs(2 * 0.5642 - 1))) var(--axm-hue)));
+      --axm-border-critical: light-dark(oklch(0.4837 calc(var(--axm-chroma) * (1 - abs(2 * 0.4837 - 1))) var(--axm-hue)), oklch(0.8685 calc(var(--axm-chroma) * (1 - abs(2 * 0.8685 - 1))) var(--axm-hue)));
+    }
+  }
+
+  @media (forced-colors: active) {
+    :root {
+      --axm-surface: Canvas;
+      --axm-surface-subtle: Canvas;
+      --axm-text-high: CanvasText;
+      --axm-text-strong: CanvasText;
+      --axm-text-subtle: CanvasText;
+      --axm-text-subtlest: CanvasText;
+      --axm-text-link: LinkText;
+      --axm-text-disabled: GrayText;
+      /* Use CanvasText/ButtonText rather than ButtonBorder: WebKit resolves
+         ButtonBorder to white-on-white in light Forced Colors. */
+      --axm-border-decorative: CanvasText;
+      --axm-border-interactive: ButtonText;
+      --axm-border-critical: CanvasText;
+      --axm-positive: CanvasText;
+      --axm-negative: CanvasText;
+    }
+  }
+}
