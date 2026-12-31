@@ -2,6 +2,12 @@
 
 Domain-blind reading, inspection, and live specimen surfaces built on Axiomatic's `--axm-*` solved token contract ([RFC 0005](https://github.com/design-axioms/axioms-site/blob/main/docs/rfcs/0005-axiomatic-instruments.md)).
 
+## Install
+
+```bash
+pnpm add @design-axioms/instruments@beta
+```
+
 ## Subpath Exports
 
 | Subpath | Runtime Deps | DOM Model | Purpose |
