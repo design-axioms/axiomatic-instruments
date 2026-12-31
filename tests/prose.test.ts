@@ -24,6 +24,11 @@ test("sequenceChanges, proseWords, and pairReplacements preserve inline Markdown
     { kind: "added", value: "new" },
     { kind: "same", value: "b" },
   ]);
+
+  const start = performance.now();
+  const pathological = proseWords("[".repeat(80_000));
+  assert.equal(pathological.length, 1);
+  assert.ok(performance.now() - start < 250, "proseWords should stay linear");
 });
 
 test("proseBlocks splits headings, lists, JSON payloads, and fenced code without Prettier or Shiki", () => {

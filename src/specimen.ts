@@ -440,6 +440,10 @@ export class AxmSpecimenElement extends BaseElement {
     const clamped = clampWidth(desired, upper, lower);
     this.#actualWidth = clamped;
     this.#viewport.style.setProperty("--axm-specimen-width", `${clamped}px`);
+    this.#viewport.style.setProperty(
+      "--axm-specimen-min-width",
+      `${Math.round(lower)}px`,
+    );
 
     const minStr = String(Math.round(lower));
     const maxStr = String(Math.round(upper));

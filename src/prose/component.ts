@@ -365,6 +365,7 @@ export class AxmProseElement extends LitElement {
   #declarativeParsed = false;
   #parseError: DeclarativeParseError | null = null;
   #renderSource: ((block: ProseSourceBlock) => unknown) | undefined = undefined;
+  #childObserver: MutationObserver | undefined;
 
   get text(): string {
     return this.#text;
@@ -401,6 +402,24 @@ export class AxmProseElement extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.#hydrateDeclarativePayload();
+    if (
+      !this.#textSetByJs &&
+      !this.#declarativeParsed &&
+      typeof MutationObserver !== "undefined"
+    ) {
+      this.#childObserver ??= new MutationObserver(() => {
+        this.#hydrateDeclarativePayload();
+        if (this.#textSetByJs || this.#declarativeParsed) {
+          this.#childObserver?.disconnect();
+        }
+      });
+      this.#childObserver.observe(this, { childList: true });
+    }
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#childObserver?.disconnect();
   }
 
   #hydrateDeclarativePayload(): void {
@@ -408,6 +427,7 @@ export class AxmProseElement extends LitElement {
     const script = findDeclarativeJsonScript(this);
     if (!script) return;
     this.#declarativeParsed = true;
+    this.#childObserver?.disconnect();
     const raw = (script.textContent ?? "").trim();
     try {
       const parsed: unknown = JSON.parse(raw);

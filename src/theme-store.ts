@@ -109,28 +109,27 @@ declare global {
   }
 }
 
-function readStoredScheme(opts: ResolvedThemeStoreOptions): ColorSchemeChoice {
+function readStoredScheme(
+  opts: ResolvedThemeStoreOptions,
+  fallbackToRootAttribute = true,
+): ColorSchemeChoice {
   try {
     const raw = localStorage.getItem(opts.storageKey);
     if (raw === "light" || raw === "dark") return raw;
+    if (!fallbackToRootAttribute) return "system";
   } catch {
     // Ignore storage failures in restricted contexts.
   }
+  if (!fallbackToRootAttribute) return "system";
   const attr = opts.root.getAttribute(opts.themeAttribute);
   if (attr === "light" || attr === "dark") return attr;
   return "system";
 }
 
-function writeStoredScheme(
+function applySchemeToDocument(
   scheme: ColorSchemeChoice,
   opts: ResolvedThemeStoreOptions,
 ): void {
-  try {
-    if (scheme === "system") localStorage.removeItem(opts.storageKey);
-    else localStorage.setItem(opts.storageKey, scheme);
-  } catch {
-    // Ignore storage failures in restricted contexts.
-  }
   if (scheme === "system") opts.root.removeAttribute(opts.themeAttribute);
   else opts.root.setAttribute(opts.themeAttribute, scheme);
 
@@ -152,6 +151,19 @@ function writeStoredScheme(
       trigger.title = label;
     }
   }
+}
+
+function writeStoredScheme(
+  scheme: ColorSchemeChoice,
+  opts: ResolvedThemeStoreOptions,
+): void {
+  try {
+    if (scheme === "system") localStorage.removeItem(opts.storageKey);
+    else localStorage.setItem(opts.storageKey, scheme);
+  } catch {
+    // Ignore storage failures in restricted contexts.
+  }
+  applySchemeToDocument(scheme, opts);
 }
 
 function loadSessionState(opts: ResolvedThemeStoreOptions): ThemeState {
@@ -230,9 +242,10 @@ export function createThemeStore(options?: ThemeStoreOptions): ThemeStore {
   }
 
   function syncFromStoredScheme(): void {
-    const next = readStoredScheme(opts);
+    const next = readStoredScheme(opts, false);
     if (state.scheme !== next) {
       state.scheme = next;
+      applySchemeToDocument(next, opts);
       emit();
     }
   }
@@ -264,7 +277,9 @@ export function createThemeStore(options?: ThemeStoreOptions): ThemeStore {
   }
 
   const onStorage = (event: StorageEvent) => {
-    if (event.key === opts.storageKey) syncFromStoredScheme();
+    if (event.key === null || event.key === opts.storageKey) {
+      syncFromStoredScheme();
+    }
   };
   window.addEventListener("storage", onStorage);
   disposables.push(() => window.removeEventListener("storage", onStorage));

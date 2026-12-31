@@ -173,7 +173,7 @@
     .axm-specimen-viewport {
       position: relative;
       inline-size: min(100%, var(--axm-specimen-width, 100%));
-      min-inline-size: 160px;
+      min-inline-size: var(--axm-specimen-min-width, 0px);
       padding-inline-end: 14px;
     }
 

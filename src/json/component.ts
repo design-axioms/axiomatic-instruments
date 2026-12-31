@@ -103,6 +103,7 @@ export class AxmJsonElement extends LitElement {
   #copyFeedback: ReadonlyMap<string, string> = new Map();
 
   #observer: ResizeObserver | undefined;
+  #childObserver: MutationObserver | undefined;
   #frame = 0;
   #width = -1;
   #notifyDisclosure = false;
@@ -145,6 +146,19 @@ export class AxmJsonElement extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.#hydrateDeclarativePayload();
+    if (
+      !this.#valueSetByJs &&
+      !this.#declarativeParsed &&
+      typeof MutationObserver !== "undefined"
+    ) {
+      this.#childObserver ??= new MutationObserver(() => {
+        this.#hydrateDeclarativePayload();
+        if (this.#valueSetByJs || this.#declarativeParsed) {
+          this.#childObserver?.disconnect();
+        }
+      });
+      this.#childObserver.observe(this, { childList: true });
+    }
     this.#observer ??= new ResizeObserver(([entry]) => {
       if (!entry || entry.contentRect.width === this.#width) return;
       this.#width = entry.contentRect.width;
@@ -162,6 +176,7 @@ export class AxmJsonElement extends LitElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.#observer?.disconnect();
+    this.#childObserver?.disconnect();
     cancelAnimationFrame(this.#frame);
     this.#frame = 0;
     this.#clearCopyFeedback();
@@ -172,6 +187,7 @@ export class AxmJsonElement extends LitElement {
     const script = findDeclarativeJsonScript(this);
     if (!script) return;
     this.#declarativeParsed = true;
+    this.#childObserver?.disconnect();
     const raw = (script.textContent ?? "").trim();
     try {
       this.#value = JSON.parse(raw);

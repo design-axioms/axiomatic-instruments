@@ -57,9 +57,19 @@ function installDomEnv() {
   (globalThis as { localStorage: unknown }).localStorage = makeStorage(local);
   (globalThis as { sessionStorage: unknown }).sessionStorage =
     makeStorage(session);
+  const winListeners = new Map<string, Set<(event: unknown) => void>>();
   (globalThis as { window: unknown }).window = {
-    addEventListener: () => {},
-    removeEventListener: () => {},
+    addEventListener: (type: string, fn: (event: unknown) => void) => {
+      let set = winListeners.get(type);
+      if (!set) {
+        set = new Set();
+        winListeners.set(type, set);
+      }
+      set.add(fn);
+    },
+    removeEventListener: (type: string, fn: (event: unknown) => void) => {
+      winListeners.get(type)?.delete(fn);
+    },
     matchMedia: () => ({
       matches: false,
       addEventListener: () => {},
@@ -82,6 +92,9 @@ function installDomEnv() {
     classes,
     triggerAttrs,
     fakeTrigger,
+    dispatchWindow(type: string, event: unknown) {
+      for (const fn of winListeners.get(type) ?? []) fn(event);
+    },
     restore() {
       Object.assign(globalThis, prev);
     },
@@ -156,6 +169,28 @@ describe("createThemeStore", () => {
       assert.equal(store.getState().scheme, "dark");
       assert.equal(env.attrs.get("data-theme"), "dark");
       assert.equal(env.triggerAttrs.get("aria-label"), "Theme: Dark");
+      store.dispose();
+    } finally {
+      env.restore();
+    }
+  });
+
+  it("synchronizes document attributes when another tab updates or clears storage", () => {
+    const env = installDomEnv();
+    try {
+      const store = createThemeStore();
+      store.setScheme("light");
+      assert.equal(env.attrs.get("data-theme"), "light");
+
+      env.local.set("reader-theme", "dark");
+      env.dispatchWindow("storage", { key: "reader-theme" });
+      assert.equal(store.getState().scheme, "dark");
+      assert.equal(env.attrs.get("data-theme"), "dark");
+
+      env.local.delete("reader-theme");
+      env.dispatchWindow("storage", { key: "reader-theme" });
+      assert.equal(store.getState().scheme, "system");
+      assert.equal(env.attrs.has("data-theme"), false);
       store.dispose();
     } finally {
       env.restore();

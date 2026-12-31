@@ -51,11 +51,105 @@ export function sequenceChanges<T>(
   return changes;
 }
 
-/** Keep inline Markdown constructs whole, so a diff cannot break their formatting. */
+/** Keep inline Markdown constructs whole in O(n) time so a diff cannot break their formatting. */
 export function proseWords(text: string): readonly string[] {
-  const tokenRe =
-    /`[^`\n]+`|\*\*[^*\n]+\*\*|\[[^\]\n]+\]\([^\s)]+\)|\s+|(?:(?!`[^`\n]+`|\*\*[^*\n]+\*\*|\[[^\]\n]+\]\([^\s)]+\))[^\s])+/g;
-  return text.match(tokenRe) ?? [];
+  const tokens: string[] = [];
+  const n = text.length;
+  const markdownAt = (start: number): number => {
+    const ch = text[start];
+    if (ch === "`") {
+      const end = text.indexOf("`", start + 1);
+      if (end > start + 1) {
+        const nl = text.indexOf("\n", start + 1);
+        if (nl === -1 || nl > end) return end + 1;
+      }
+      return -1;
+    }
+    if (ch === "*" && text[start + 1] === "*") {
+      const end = text.indexOf("**", start + 2);
+      if (end > start + 2) {
+        const nl = text.indexOf("\n", start + 2);
+        if (nl === -1 || nl > end) return end + 2;
+      }
+      return -1;
+    }
+    if (ch === "[") {
+      const closeBracket = text.indexOf("]", start + 1);
+      if (closeBracket <= start + 1 || text[closeBracket + 1] !== "(") {
+        return -1;
+      }
+      const nl = text.indexOf("\n", start + 1);
+      if (nl !== -1 && nl < closeBracket) return -1;
+      let cursor = closeBracket + 2;
+      if (cursor >= n) return -1;
+      while (cursor < n) {
+        const c = text[cursor]!;
+        if (c === ")") {
+          return cursor > closeBracket + 2 ? cursor + 1 : -1;
+        }
+        if (/\s/.test(c)) return -1;
+        cursor++;
+      }
+      return -1;
+    }
+    return -1;
+  };
+
+  let i = 0;
+  let plainStart = -1;
+  const flushPlain = (end: number) => {
+    if (plainStart !== -1 && end > plainStart) {
+      tokens.push(text.slice(plainStart, end));
+    }
+    plainStart = -1;
+  };
+
+  // Precompute whether each delimiter still has a matching closer ahead so
+  // repeated unmatched delimiters stay strictly O(n).
+  let noMoreBacktick = false;
+  let noMoreBold = false;
+  let noMoreLink = false;
+
+  while (i < n) {
+    const ch = text[i]!;
+    if (/\s/.test(ch)) {
+      flushPlain(i);
+      const start = i;
+      while (i < n && /\s/.test(text[i]!)) i++;
+      tokens.push(text.slice(start, i));
+      continue;
+    }
+
+    let mdEnd = -1;
+    if (ch === "`" && !noMoreBacktick) {
+      mdEnd = markdownAt(i);
+      if (mdEnd === -1 && text.indexOf("`", i + 1) === -1) {
+        noMoreBacktick = true;
+      }
+    } else if (ch === "*" && text[i + 1] === "*" && !noMoreBold) {
+      mdEnd = markdownAt(i);
+      if (mdEnd === -1 && text.indexOf("**", i + 2) === -1) {
+        noMoreBold = true;
+      }
+    } else if (ch === "[" && !noMoreLink) {
+      mdEnd = markdownAt(i);
+      if (mdEnd === -1 && text.indexOf("](", i + 1) === -1) {
+        noMoreLink = true;
+      }
+    }
+
+    if (mdEnd !== -1) {
+      flushPlain(i);
+      tokens.push(text.slice(i, mdEnd));
+      i = mdEnd;
+      continue;
+    }
+
+    if (plainStart === -1) plainStart = i;
+    i++;
+  }
+  flushPlain(n);
+  return tokens;
 }
 
 /** Pair consecutive replacements in document order so neighboring edited blocks stay together. */

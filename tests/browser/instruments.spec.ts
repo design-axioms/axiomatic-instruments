@@ -219,6 +219,38 @@ test("declarative <axm-json>, <axm-prose>, and <axm-specimen> upgrade and isolat
   });
   expect(reactiveInfo.label).toBe("Live audit");
   expect(reactiveInfo.text).toContain("42");
+
+  // 6. Late-arriving declarative <script type="application/json"> children still hydrate when custom element is pre-registered.
+  const lateHydrated = await page.evaluate(async () => {
+    const el = document.createElement("axm-json") as HTMLElement & {
+      value: unknown;
+      updateComplete: Promise<boolean>;
+    };
+    document.body.append(el);
+    const script = document.createElement("script");
+    script.type = "application/json";
+    script.textContent = JSON.stringify({ hydratedLate: true });
+    el.append(script);
+    await new Promise((r) => setTimeout(r, 20));
+    await el.updateComplete;
+    return {
+      val: (el.value as { hydratedLate?: boolean })?.hydratedLate ?? false,
+      text: el.shadowRoot!.querySelector(".json-content")?.textContent ?? "",
+    };
+  });
+  expect(lateHydrated.val).toBe(true);
+  expect(lateHydrated.text).toContain("hydratedLate");
+
+  // 7. Specimen viewport respects explicit min-width below 160px.
+  const narrowWidth = await page.evaluate(() => {
+    const el = document.createElement("axm-specimen");
+    el.setAttribute("min-width", "80");
+    el.setAttribute("width", "120");
+    document.body.append(el);
+    const vp = el.querySelector<HTMLElement>(".axm-specimen-viewport")!;
+    return Math.round(vp.getBoundingClientRect().width);
+  });
+  expect(narrowWidth).toBe(120);
 });
 
 test(".dark bridge, .fc-simulate, and real forced-colors: active propagate into Shadow DOM without white-on-white borders", async ({
