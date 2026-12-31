@@ -37,6 +37,8 @@ jobs:
           echo "::error::A release is published from main, and this run is on $GITHUB_REF."
           exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       # Intentionally omit registry-url so setup-node does not write a token placeholder
       # into .npmrc, allowing npm OIDC Trusted Publishing to authenticate directly.
