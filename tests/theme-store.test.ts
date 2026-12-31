@@ -147,4 +147,18 @@ describe("createThemeStore", () => {
       env.restore();
     }
   });
+
+  it("applies a previously stored scheme on initialization", () => {
+    const env = installDomEnv();
+    try {
+      env.local.set("reader-theme", "dark");
+      const store = createThemeStore();
+      assert.equal(store.getState().scheme, "dark");
+      assert.equal(env.attrs.get("data-theme"), "dark");
+      assert.equal(env.triggerAttrs.get("aria-label"), "Theme: Dark");
+      store.dispose();
+    } finally {
+      env.restore();
+    }
+  });
 });

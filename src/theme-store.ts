@@ -252,6 +252,7 @@ export function createThemeStore(options?: ThemeStoreOptions): ThemeStore {
             : "system";
         if (state.scheme !== next) {
           state.scheme = next;
+          writeStoredScheme(next, opts);
           emit();
         }
       }
@@ -343,6 +344,9 @@ export function createThemeStore(options?: ThemeStoreOptions): ThemeStore {
     },
   };
 
+  if (state.scheme !== "system") {
+    writeStoredScheme(state.scheme, opts);
+  }
   applyDocumentState();
   return store;
 }

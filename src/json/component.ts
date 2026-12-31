@@ -38,8 +38,30 @@ interface DeclarativeParseError {
   readonly raw: string;
 }
 
+function encodePathSegment(key: string): string {
+  // Collision-safe encoding that handles arbitrary UTF-16 strings including
+  // lone surrogates (which cause `encodeURIComponent` to throw URIError).
+  let out = "";
+  for (let i = 0; i < key.length; i++) {
+    const code = key.charCodeAt(i);
+    if (
+      (code >= 0x30 && code <= 0x39) ||
+      (code >= 0x41 && code <= 0x5a) ||
+      (code >= 0x61 && code <= 0x7a) ||
+      code === 0x2d ||
+      code === 0x2e ||
+      code === 0x5f
+    ) {
+      out += key[i]!;
+    } else {
+      out += `%${code.toString(16).padStart(4, "0")}`;
+    }
+  }
+  return out;
+}
+
 function childPath(path: string, key: string): string {
-  return `${path}/k:${encodeURIComponent(key)}`;
+  return `${path}/k:${encodePathSegment(key)}`;
 }
 
 function actionIcon(kind: "copy" | "copied" | "collapse") {
@@ -71,8 +93,8 @@ export class AxmJsonElement extends LitElement {
   #valueSetByJs = false;
   #declarativeParsed = false;
   #parseError: DeclarativeParseError | null = null;
-  label: string | null = "JSON";
-  identity: string | null = null;
+  #label: string | null = "JSON";
+  #identity: string | null = null;
 
   #collections: ReadonlyMap<string, CollectionChoice> = new Map();
   #strings: ReadonlyMap<string, StringChoice> = new Map();
@@ -98,6 +120,26 @@ export class AxmJsonElement extends LitElement {
     this.#valueSetByJs = true;
     this.#parseError = null;
     this.requestUpdate("value", prev);
+  }
+
+  get label(): string | null {
+    return this.#label;
+  }
+
+  set label(next: string | null) {
+    const prev = this.#label;
+    this.#label = next;
+    this.requestUpdate("label", prev);
+  }
+
+  get identity(): string | null {
+    return this.#identity;
+  }
+
+  set identity(next: string | null) {
+    const prev = this.#identity;
+    this.#identity = next;
+    this.requestUpdate("identity", prev);
   }
 
   override connectedCallback(): void {

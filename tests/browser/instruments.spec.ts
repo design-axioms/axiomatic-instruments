@@ -165,7 +165,8 @@ test("declarative <axm-json>, <axm-prose>, and <axm-specimen> upgrade and isolat
   expect(proseInfo.hasIns).toBe(true);
   expect(proseInfo.hasDel).toBe(true);
 
-  // 4. Light-DOM <axm-specimen> isolates chrome from stage via donut @scope and updates lens & width.
+  // 4. Light-DOM <axm-specimen> isolates chrome from stage via donut @scope, updates lens & width,
+  // and recovers cleanly if the numeric field is cleared.
   const specimenInfo = await page.evaluate(() => {
     const el = document.querySelector<
       HTMLElement & {
@@ -176,19 +177,48 @@ test("declarative <axm-json>, <axm-prose>, and <axm-specimen> upgrade and isolat
     >("#spec")!;
     const stageTarget = el.querySelector<HTMLElement>(".stage-target")!;
     const badge = el.querySelector<HTMLElement>(".axm-specimen-epistemic")!;
+    const numInput = el.querySelector<HTMLInputElement>(
+      ".axm-specimen-number",
+    )!;
     el.lens = "focus";
     el.setWidth(360);
+    numInput.value = "";
+    numInput.dispatchEvent(new Event("change", { bubbles: true }));
     return {
       stageColor: getComputedStyle(stageTarget).color,
       badgeText: badge.textContent,
       lens: el.dataset["lens"],
       width: el.currentWidth,
+      restoredInput: numInput.value,
     };
   });
   expect(specimenInfo.stageColor).toBe("rgb(10, 90, 60)");
   expect(specimenInfo.badgeText).toBe("Illustrative");
   expect(specimenInfo.lens).toBe("focus");
   expect(specimenInfo.width).toBe(360);
+  expect(specimenInfo.restoredInput).toBe("360");
+
+  // 5. Reactive label/identity updates work without shadowed Lit accessors, and lone surrogate keys render safely.
+  const reactiveInfo = await page.evaluate(async () => {
+    const el = document.querySelector<
+      HTMLElement & {
+        label: string | null;
+        identity: string | null;
+        value: unknown;
+        updateComplete: Promise<boolean>;
+      }
+    >("#decl-json")!;
+    el.label = "Live audit";
+    el.identity = "run-2";
+    el.value = { "\ud800": 42, ok: true };
+    await el.updateComplete;
+    return {
+      label: el.shadowRoot!.querySelector(".json-label")?.textContent?.trim(),
+      text: el.shadowRoot!.querySelector(".json-content")?.textContent ?? "",
+    };
+  });
+  expect(reactiveInfo.label).toBe("Live audit");
+  expect(reactiveInfo.text).toContain("42");
 });
 
 test(".dark bridge, .fc-simulate, and real forced-colors: active propagate into Shadow DOM without white-on-white borders", async ({

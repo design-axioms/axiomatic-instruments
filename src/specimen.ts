@@ -101,9 +101,17 @@ export function widthControl({
     },
     { signal },
   );
-  input.addEventListener("change", () => request(input.valueAsNumber, true), {
-    signal,
-  });
+  input.addEventListener(
+    "change",
+    () => {
+      if (Number.isFinite(input.valueAsNumber)) {
+        request(input.valueAsNumber, true);
+      } else {
+        restore();
+      }
+    },
+    { signal },
+  );
   input.addEventListener("blur", () => restore(), { signal });
   input.addEventListener(
     "keydown",

@@ -364,7 +364,7 @@ export class AxmProseElement extends LitElement {
   #textSetByJs = false;
   #declarativeParsed = false;
   #parseError: DeclarativeParseError | null = null;
-  renderSource: ((block: ProseSourceBlock) => unknown) | undefined = undefined;
+  #renderSource: ((block: ProseSourceBlock) => unknown) | undefined = undefined;
 
   get text(): string {
     return this.#text;
@@ -386,6 +386,16 @@ export class AxmProseElement extends LitElement {
     const prev = this.#previous;
     this.#previous = next;
     this.requestUpdate("previous", prev);
+  }
+
+  get renderSource(): ((block: ProseSourceBlock) => unknown) | undefined {
+    return this.#renderSource;
+  }
+
+  set renderSource(next: ((block: ProseSourceBlock) => unknown) | undefined) {
+    const prev = this.#renderSource;
+    this.#renderSource = next;
+    this.requestUpdate("renderSource", prev);
   }
 
   override connectedCallback(): void {

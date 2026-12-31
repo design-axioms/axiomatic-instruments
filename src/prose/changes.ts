@@ -53,11 +53,9 @@ export function sequenceChanges<T>(
 
 /** Keep inline Markdown constructs whole, so a diff cannot break their formatting. */
 export function proseWords(text: string): readonly string[] {
-  return (
-    text.match(
-      /`[^`\n]+`|\*\*[^*\n]+\*\*|\[[^\]\n]+\]\([^\s)]+\)|\s+|[^\s]+/g,
-    ) ?? []
-  );
+  const tokenRe =
+    /`[^`\n]+`|\*\*[^*\n]+\*\*|\[[^\]\n]+\]\([^\s)]+\)|\s+|(?:(?!`[^`\n]+`|\*\*[^*\n]+\*\*|\[[^\]\n]+\]\([^\s)]+\))[^\s])+/g;
+  return text.match(tokenRe) ?? [];
 }
 
 /** Pair consecutive replacements in document order so neighboring edited blocks stay together. */

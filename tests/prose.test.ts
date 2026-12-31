@@ -9,7 +9,7 @@ import { proseBlocks } from "../src/prose/reading.ts";
 
 test("sequenceChanges, proseWords, and pairReplacements preserve inline Markdown tokens", () => {
   const words = proseWords(
-    "Run `pnpm test` and **verify** [docs](https://typebook.invalid).",
+    "Run (`pnpm test`), **verify**, and see ([docs](https://typebook.invalid)).",
   );
   assert.ok(words.includes("`pnpm test`"));
   assert.ok(words.includes("**verify**"));
