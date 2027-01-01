@@ -19,6 +19,7 @@ describe("specimen and static subpath invariants", () => {
       "tokens.js",
       "theme-store.js",
       "specimen.js",
+      "specimen-frame.js",
       "json/presentation.js",
       "json/structured-string.js",
       "prose/changes.js",
@@ -36,6 +37,16 @@ describe("specimen and static subpath invariants", () => {
         `${rel} must not import @design-axioms/color`,
       );
     }
+
+    const inlineSpecimen = readFileSync(
+      resolve(distRoot, "specimen.js"),
+      "utf8",
+    );
+    assert.equal(
+      inlineSpecimen.includes("postMessage"),
+      false,
+      "inline specimen.js must not bundle iframe postMessage orchestration",
+    );
   });
 
   it("all CSS entrypoints declare @layer axm.instruments above axm.typebook and below axm.site", () => {
@@ -68,7 +79,7 @@ describe("specimen and static subpath invariants", () => {
     }
   });
 
-  it("standalone.css avoids ButtonBorder in Forced Colors for WebKit compatibility", () => {
+  it("standalone.css emits solved algebraic state & semantic diff tokens and avoids ButtonBorder", () => {
     const standalone = readFileSync(
       resolve(import.meta.dirname, "../dist/standalone.css"),
       "utf8",
@@ -79,6 +90,28 @@ describe("specimen and static subpath invariants", () => {
       /:\s*ButtonBorder\b/.test(standalone),
       false,
       "standalone.css must not emit ButtonBorder",
+    );
+    for (const token of [
+      "--axm-focus",
+      "--axm-arrival",
+      "--axm-selection-surface",
+      "--axm-selection-text",
+      "--axm-selection-border",
+      "--axm-positive",
+      "--axm-negative",
+      "--axm-warning",
+      "--axm-invalid",
+    ]) {
+      assert.ok(
+        standalone.includes(`${token}:`),
+        `standalone.css must emit ${token}`,
+      );
+    }
+    assert.ok(
+      standalone.includes(
+        "@supports (color: SelectedItem) and (color: SelectedItemText)",
+      ),
+      "standalone.css must include SelectedItem Forced Colors upgrade",
     );
   });
 });

@@ -82,6 +82,11 @@
       "types": "./dist/specimen.d.ts",
       "default": "./dist/specimen.js"
     },
+    "./specimen-frame": {
+      "design-axioms:source": "./src/specimen-frame.ts",
+      "types": "./dist/specimen-frame.d.ts",
+      "default": "./dist/specimen-frame.js"
+    },
     "./specimen.css": {
       "design-axioms:source": "./src/specimen.css",
       "default": "./dist/specimen.css"
@@ -122,7 +127,7 @@
     "prepublishOnly": "pnpm build"
   },
   "dependencies": {
-    "@design-axioms/color": "^0.1.0-beta.0",
+    "@design-axioms/color": "0.1.0-beta.1",
     "lit": "^3.3.3"
   },
   "devDependencies": {

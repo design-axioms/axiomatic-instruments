@@ -1,11 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { build } from "esbuild";
 import { readFileSync } from "node:fs";
+import { createServer, type Server } from "node:http";
 import { resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "../..");
 
 let bundleCode = "";
+let frameBundleCode = "";
 let standaloneCss = "";
 let tokensCss = "";
 let specimenCss = "";
@@ -28,6 +30,24 @@ test.beforeAll(async () => {
     target: "es2024",
   });
   bundleCode = result.outputFiles[0]!.text;
+
+  const frameResult = await build({
+    stdin: {
+      contents: `
+        export * from "./src/specimen.ts";
+        export * from "./src/specimen-frame.ts";
+        export * from "./src/theme-store.ts";
+      `,
+      resolveDir: root,
+      loader: "ts",
+    },
+    bundle: true,
+    format: "esm",
+    write: false,
+    target: "es2024",
+  });
+  frameBundleCode = frameResult.outputFiles[0]!.text;
+
   standaloneCss = readFileSync(resolve(root, "dist/standalone.css"), "utf8");
   tokensCss = readFileSync(resolve(root, "dist/tokens.css"), "utf8");
   specimenCss = readFileSync(resolve(root, "dist/specimen.css"), "utf8");
@@ -312,4 +332,142 @@ test(".dark bridge, .fc-simulate, and real forced-colors: active propagate into 
   });
   expect(fcColors.fg).not.toBe(fcColors.bg);
   expect(fcColors.border).not.toBe(fcColors.bg);
+});
+
+test("specimen-frame synchronizes lens, theme, and custom commands with a same-origin iframe and rejects cross-origin src", async ({
+  page,
+}) => {
+  const server: Server = createServer((req, res) => {
+    const url = req.url ?? "/";
+    if (url === "/bundle.js") {
+      res.writeHead(200, {
+        "Content-Type": "application/javascript; charset=utf-8",
+      });
+      res.end(frameBundleCode);
+      return;
+    }
+    if (url === "/child.html") {
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      res.end(`<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8" /></head>
+<body>
+  <p id="child-status">boot</p>
+  <script type="module">
+    import { createSpecimenIframeBridge } from "/bundle.js";
+    const status = document.getElementById("child-status");
+    const bridge = createSpecimenIframeBridge({
+      onCommand(msg) {
+        status.textContent = msg.lens + ":" + msg.theme.mode + ":" + msg.theme.contrast + ":" + (msg.payload?.rowCount ?? 0);
+        bridge.emitState({
+          activeLabel: status.textContent,
+          lastEvent: "cmd-applied",
+          payload: {
+            themeAttr: document.documentElement.dataset.theme ?? "system",
+            fc: document.documentElement.classList.contains("fc-simulate"),
+          },
+        });
+      },
+    });
+  </script>
+</body>
+</html>`);
+      return;
+    }
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    res.end(`<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <style>${standaloneCss}</style>
+  <style>${specimenCss}</style>
+</head>
+<body>
+  <axm-specimen id="framed" label="Framed lab" lenses="normal structure focus agent" width="480" src="/child.html"></axm-specimen>
+  <axm-specimen id="cross-origin" src="https://example.com/untrusted.html"></axm-specimen>
+  <script type="module">
+    import { connectSpecimenFrame, createThemeStore } from "/bundle.js";
+    const store = createThemeStore({ storageKey: "test-frame-theme", sessionKey: "test-frame-session", radioInputName: null, triggerSelector: null });
+    const host = document.getElementById("framed");
+    window.__states = [];
+    host.addEventListener("axm-specimen-state", (e) => window.__states.push(e.detail));
+    const conn = connectSpecimenFrame(host, {
+      themeStore: store,
+      initialPayload: { rowCount: 3 },
+    });
+    window.__conn = conn;
+    window.__store = store;
+    window.__host = host;
+    try {
+      connectSpecimenFrame(document.getElementById("cross-origin"));
+      window.__crossOriginRejected = false;
+    } catch (err) {
+      window.__crossOriginRejected = String(err).includes("same-origin");
+    }
+    window.__ready = true;
+  </script>
+</body>
+</html>`);
+  });
+
+  await new Promise<void>((resolveListen) =>
+    server.listen(0, "127.0.0.1", resolveListen),
+  );
+  const address = server.address();
+  const port = typeof address === "object" && address ? address.port : 0;
+
+  try {
+    await page.goto(`http://127.0.0.1:${port}/`);
+    await page.waitForFunction(
+      () =>
+        (window as unknown as { __ready?: boolean; __states?: unknown[] })
+          .__ready === true &&
+        ((window as unknown as { __states?: unknown[] }).__states?.length ??
+          0) >= 1,
+    );
+
+    const rejected = await page.evaluate(
+      () =>
+        (window as unknown as { __crossOriginRejected?: boolean })
+          .__crossOriginRejected,
+    );
+    expect(rejected).toBe(true);
+
+    await page.evaluate(() => {
+      const w = window as unknown as {
+        __host: HTMLElement & { lens: string };
+        __store: { setScheme(s: string): void; setRegime(r: string): void };
+        __conn: { send(payload: { rowCount: number }): void };
+      };
+      w.__host.lens = "focus";
+      w.__store.setScheme("dark");
+      w.__store.setRegime("forced");
+      w.__conn.send({ rowCount: 20 });
+    });
+
+    await page.waitForFunction(() => {
+      const states =
+        (window as unknown as { __states?: Array<{ activeLabel?: string }> })
+          .__states ?? [];
+      return states.some((s) => s.activeLabel === "focus:dark:forced:20");
+    });
+
+    const latest = await page.evaluate(() => {
+      const states =
+        (window as unknown as { __states?: Array<Record<string, unknown>> })
+          .__states ?? [];
+      return states[states.length - 1];
+    });
+    expect(latest?.["activeLabel"]).toBe("focus:dark:forced:20");
+    expect(
+      (latest?.["payload"] as { themeAttr?: string; fc?: boolean })?.themeAttr,
+    ).toBe("dark");
+    expect(
+      (latest?.["payload"] as { themeAttr?: string; fc?: boolean })?.fc,
+    ).toBe(true);
+  } finally {
+    await new Promise<void>((resolveClose) =>
+      server.close(() => resolveClose()),
+    );
+  }
 });

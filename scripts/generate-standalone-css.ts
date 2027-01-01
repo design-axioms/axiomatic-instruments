@@ -2,6 +2,7 @@ import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   DEFAULT_CONFIG,
+  generateCSS,
   solve,
   type SolvedSurface,
 } from "@design-axioms/color";
@@ -33,6 +34,73 @@ function requireSurface(
 }
 
 const out = solve(DEFAULT_CONFIG);
+const generatedColorCss = generateCSS(
+  out,
+  DEFAULT_CONFIG.keyColors ? { keyColors: DEFAULT_CONFIG.keyColors } : {},
+);
+
+function extractDeclarations(
+  block: string,
+  pattern: RegExp,
+  indent: string,
+): string[] {
+  const results: string[] = [];
+  for (const line of block.split("\n")) {
+    const trimmed = line.trim();
+    if (pattern.test(trimmed)) {
+      results.push(`${indent}${trimmed}`);
+    }
+  }
+  return results;
+}
+
+const rootMatch = /:root\s*\{([^}]*)\}/.exec(generatedColorCss);
+if (!rootMatch) {
+  throw new Error("Missing :root block from @design-axioms/color generateCSS");
+}
+const keyColorDecls = extractDeclarations(
+  rootMatch[1]!,
+  /^--axm-key-[a-z]+-(?:hue|chroma):/,
+  "    ",
+);
+if (keyColorDecls.length === 0) {
+  throw new Error("Missing --axm-key-* declarations from @design-axioms/color");
+}
+
+const STATE_TOKEN_RE =
+  /^--axm-(?:focus|arrival|selection-surface|selection-text|selection-border|positive|negative|warning|invalid):/;
+
+const pageBlocks = [
+  ...generatedColorCss.matchAll(/\.surface-page\s*\{([^}]*)\}/g),
+];
+const basePageBlock = pageBlocks[0]?.[1];
+const hcPageBlock = pageBlocks[1]?.[1];
+if (!basePageBlock || !hcPageBlock) {
+  throw new Error(
+    "Missing base or high-contrast .surface-page blocks from @design-axioms/color",
+  );
+}
+const baseStateDecls = extractDeclarations(
+  basePageBlock,
+  STATE_TOKEN_RE,
+  "    ",
+);
+const hcStateDeclsSim = extractDeclarations(
+  hcPageBlock,
+  STATE_TOKEN_RE,
+  "    ",
+);
+const hcStateDeclsMedia = extractDeclarations(
+  hcPageBlock,
+  STATE_TOKEN_RE,
+  "      ",
+);
+if (baseStateDecls.length < 9 || hcStateDeclsSim.length < 9) {
+  throw new Error(
+    `Expected 9 solved algebraic state/diff declarations from @design-axioms/color, got base=${baseStateDecls.length}, hc=${hcStateDeclsSim.length}`,
+  );
+}
+
 const lightPage = requireSurface(out.light.surfaces, "page");
 const darkPage = requireSurface(out.dark.surfaces, "page");
 const lightWorkspace = requireSurface(out.light.surfaces, "workspace");
@@ -86,9 +154,10 @@ const css = `/*
  *
  * Pre-solved Axiomatic \`--axm-*\` token bridge for hosts that do not load
  * @design-axioms/color (such as Next.js, Tailwind, or standalone dashboards).
- * Provides APCA-verified light/dark defaults via \`light-dark()\`, high-contrast
- * and Forced Colors overrides, and \`.dark\` / \`[data-theme]\` \`color-scheme\`
- * bridges so Shadow-DOM and Light-DOM instruments adapt without host glue.
+ * Provides APCA-verified light/dark defaults via \`light-dark()\`, solved
+ * algebraic state & semantic diff tokens, high-contrast and Forced Colors
+ * overrides, and \`.dark\` / \`[data-theme]\` \`color-scheme\` bridges so
+ * Shadow-DOM and Light-DOM instruments adapt without host glue.
  */
 @layer axm.tokens,
        axm.surfaces,
@@ -119,6 +188,7 @@ const css = `/*
     color-scheme: light dark;
     --axm-hue: 0;
     --axm-chroma: 0;
+${keyColorDecls.join("\n")}
     --axm-surface: ${lightDark(lightPage.lightness, darkPage.lightness)};
     --axm-surface-subtle: ${lightDark(lightWorkspace.lightness, darkWorkspace.lightness)};
     --axm-text-high: ${lightDark(lightPage.textValues.high, darkPage.textValues.high)};
@@ -130,8 +200,7 @@ const css = `/*
     --axm-border-decorative: ${lightDark(lightBorders.decorative, darkBorders.decorative)};
     --axm-border-interactive: ${lightDark(lightBorders.interactive, darkBorders.interactive)};
     --axm-border-critical: ${lightDark(lightBorders.critical, darkBorders.critical)};
-    --axm-positive: light-dark(oklch(0.47 0.14 148), oklch(0.78 0.15 148));
-    --axm-negative: light-dark(oklch(0.50 0.19 25), oklch(0.74 0.16 22));
+${baseStateDecls.join("\n")}
   }
 
   .dark,
@@ -155,6 +224,7 @@ const css = `/*
     --axm-border-decorative: ${lightDark(lightHcBorders.decorative, darkHcBorders.decorative)};
     --axm-border-interactive: ${lightDark(lightHcBorders.interactive, darkHcBorders.interactive)};
     --axm-border-critical: ${lightDark(lightHcBorders.critical, darkHcBorders.critical)};
+${hcStateDeclsSim.join("\n")}
   }
 
   :where(.fc-simulate) {
@@ -168,13 +238,20 @@ const css = `/*
     --axm-border-decorative: light-dark(#000000, #ffffff);
     --axm-border-interactive: light-dark(#000000, #ffffff);
     --axm-border-critical: light-dark(#000000, #ffffff);
+    --axm-focus: light-dark(#000000, #ffff00);
+    --axm-arrival: light-dark(#000000, #ffff00);
+    --axm-selection-surface: light-dark(#000000, #ffffff);
+    --axm-selection-text: light-dark(#ffffff, #000000);
+    --axm-selection-border: light-dark(#000000, #ffffff);
     --axm-positive: light-dark(#000000, #ffffff);
     --axm-negative: light-dark(#000000, #ffffff);
+    --axm-warning: light-dark(#000000, #ffffff);
+    --axm-invalid: light-dark(#000000, #ffffff);
   }
 }
 
 @layer axm.regimes {
-  @media (prefers-contrast: more) {
+  @media (prefers-contrast: more), (prefers-contrast: custom) {
     :root {
       --axm-surface: ${lightDark(lightHcL, darkHcL)};
       --axm-surface-subtle: ${lightDark(lightWsHcL, darkWsHcL)};
@@ -185,6 +262,7 @@ const css = `/*
       --axm-border-decorative: ${lightDark(lightHcBorders.decorative, darkHcBorders.decorative)};
       --axm-border-interactive: ${lightDark(lightHcBorders.interactive, darkHcBorders.interactive)};
       --axm-border-critical: ${lightDark(lightHcBorders.critical, darkHcBorders.critical)};
+${hcStateDeclsMedia.join("\n")}
     }
   }
 
@@ -203,8 +281,23 @@ const css = `/*
       --axm-border-decorative: CanvasText;
       --axm-border-interactive: ButtonText;
       --axm-border-critical: CanvasText;
+      --axm-focus: Highlight;
+      --axm-arrival: Highlight;
+      --axm-selection-surface: Highlight;
+      --axm-selection-text: HighlightText;
+      --axm-selection-border: Highlight;
       --axm-positive: CanvasText;
       --axm-negative: CanvasText;
+      --axm-warning: CanvasText;
+      --axm-invalid: CanvasText;
+    }
+
+    @supports (color: SelectedItem) and (color: SelectedItemText) {
+      :root {
+        --axm-selection-surface: SelectedItem;
+        --axm-selection-text: SelectedItemText;
+        --axm-selection-border: SelectedItem;
+      }
     }
   }
 }

@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@design-axioms/color':
-        specifier: ^0.1.0-beta.0
-        version: 0.1.0-beta.0
+        specifier: 0.1.0-beta.1
+        version: 0.1.0-beta.1
       lit:
         specifier: ^3.3.3
         version: 3.3.3
@@ -36,8 +36,8 @@ importers:
 
 packages:
 
-  '@design-axioms/color@0.1.0-beta.0':
-    resolution: {integrity: sha512-pyuDvhDIgFXKamwhA/5QcPK2P+QphQUr2lZ67xm0D80Vxzi60dOdp4CdMuv+u5XfKp4rOe1epvkn9uRJlktTVg==}
+  '@design-axioms/color@0.1.0-beta.1':
+    resolution: {integrity: sha512-9+qMNL31nW1BBCaTR5aLHAJYZPCkGsAHwHJbaj3n8Wnu++/jOCDB0Vd/L2RMxS3+R930R4skzlHCJw0A/YjtLg==}
     engines: {node: '>=24'}
 
   '@esbuild/aix-ppc64@0.25.12':
@@ -1019,7 +1019,7 @@ packages:
 
 snapshots:
 
-  '@design-axioms/color@0.1.0-beta.0':
+  '@design-axioms/color@0.1.0-beta.1':
     dependencies:
       apca-w3: 0.1.9
       culori: 4.0.2

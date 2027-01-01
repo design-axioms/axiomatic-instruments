@@ -1,37 +1,17 @@
 /**
- * Light-DOM `<axm-specimen>` frame, width control, 4-lens inspection bar,
- * and optional same-origin iframe synchronization.
+ * Light-DOM `<axm-specimen>` frame, width control, and 4-lens inspection bar.
  *
- * Imports zero Lit code so static documentation routes stay lightweight.
+ * Imports zero Lit or iframe `postMessage` code so inline documentation routes
+ * stay lightweight. Same-origin iframe orchestration lives in
+ * `@design-axioms/instruments/specimen-frame`.
  */
-import { getThemeStore, type ThemeStore } from "./theme-store.ts";
+import type { ThemeStore } from "./theme-store.ts";
 
 export const minimumWidth = 160;
 export const maximumWidth = 880;
 
 export type SpecimenLens = "normal" | "structure" | "focus" | "agent";
 export type EpistemicStatus = "observed" | "simulated" | "illustrative";
-
-export interface SpecimenThemeSnapshot {
-  readonly mode: "light" | "dark" | "system";
-  readonly contrast: "normal" | "high" | "forced";
-}
-
-export interface SpecimenCommandMessage {
-  readonly type: "axm-specimen-cmd";
-  readonly lens: SpecimenLens;
-  readonly theme: SpecimenThemeSnapshot;
-}
-
-export interface SpecimenStateMessage {
-  readonly type: "axm-specimen-state";
-  readonly activeLabel?: string;
-  readonly showingPopover?: string | null;
-  readonly openDialog?: string | null;
-  readonly lastEvent?: string;
-  readonly matchedStates?: readonly string[];
-  readonly [key: string]: unknown;
-}
 
 /** Clamp a requested inline width to whole pixels between `[min, max]`. */
 export function clampWidth(
@@ -252,7 +232,6 @@ export class AxmSpecimenElement extends BaseElement {
   ];
 
   #abort: AbortController | undefined;
-  #themeUnsub: (() => void) | undefined;
   #resizeObserver: ResizeObserver | undefined;
   #childObserver: MutationObserver | undefined;
   #widthCtrl: WidthControl | undefined;
@@ -274,10 +253,12 @@ export class AxmSpecimenElement extends BaseElement {
   #rangeInput: HTMLInputElement | null = null;
   #numberInput: HTMLInputElement | null = null;
   #epistemicBadge: HTMLElement | null = null;
-  #iframe: HTMLIFrameElement | null = null;
-  #iframeAbort: AbortController | undefined;
 
   themeStore?: ThemeStore;
+
+  get stage(): HTMLElement | null {
+    return this.#stage;
+  }
 
   get lens(): SpecimenLens {
     return this.#lens;
@@ -289,7 +270,6 @@ export class AxmSpecimenElement extends BaseElement {
     this.#lens = next;
     this.dataset["lens"] = next;
     this.#syncLensRadios();
-    this.#postToIframe();
     this.dispatchEvent(
       new CustomEvent("axm-specimen-lens", {
         bubbles: true,
@@ -354,15 +334,6 @@ export class AxmSpecimenElement extends BaseElement {
       this.#resizeObserver.observe(this.#track);
     }
 
-    const store = this.themeStore ?? getThemeStore();
-    this.themeStore = store;
-    this.#themeUnsub?.();
-    this.#themeUnsub = store.subscribe(() => {
-      this.#postToIframe();
-    });
-
-    this.#bindIframe();
-
     this.#childObserver?.disconnect();
     if (typeof MutationObserver !== "undefined") {
       this.#childObserver = new MutationObserver(() => {
@@ -379,48 +350,12 @@ export class AxmSpecimenElement extends BaseElement {
   disconnectedCallback(): void {
     this.#abort?.abort();
     this.#abort = undefined;
-    this.#iframeAbort?.abort();
-    this.#iframeAbort = undefined;
-    this.#themeUnsub?.();
-    this.#themeUnsub = undefined;
     this.#resizeObserver?.disconnect();
     this.#resizeObserver = undefined;
     this.#childObserver?.disconnect();
     this.#childObserver = undefined;
     this.#widthCtrl?.cancel();
     this.#widthCtrl = undefined;
-  }
-
-  #bindIframe(): void {
-    const found =
-      this.#stage?.querySelector<HTMLIFrameElement>("iframe") ?? null;
-    if (found === this.#iframe && this.#iframeAbort) return;
-    this.#iframeAbort?.abort();
-    this.#iframeAbort = undefined;
-    this.#iframe = found;
-    if (!found) return;
-
-    this.#iframeAbort = new AbortController();
-    const { signal } = this.#iframeAbort;
-    found.addEventListener("load", () => this.#postToIframe(), { signal });
-    window.addEventListener(
-      "message",
-      (event: MessageEvent) => {
-        if (event.origin !== window.location.origin) return;
-        if (event.source !== this.#iframe?.contentWindow) return;
-        const data = event.data as SpecimenStateMessage | null;
-        if (data && data.type === "axm-specimen-state") {
-          this.dispatchEvent(
-            new CustomEvent("axm-specimen-state", {
-              bubbles: true,
-              detail: data,
-            }),
-          );
-        }
-      },
-      { signal },
-    );
-    this.#postToIframe();
   }
 
   #adoptLateChildren(): void {
@@ -438,7 +373,6 @@ export class AxmSpecimenElement extends BaseElement {
         this.#stage.append(node);
       }
     }
-    this.#bindIframe();
   }
 
   attributeChangedCallback(
@@ -547,7 +481,6 @@ export class AxmSpecimenElement extends BaseElement {
       stage.append(...existingNodes);
     }
     this.#stage = stage;
-    this.#iframe = stage.querySelector<HTMLIFrameElement>("iframe");
 
     const chrome = document.createElement("div");
     chrome.className = "axm-specimen-chrome";
@@ -707,27 +640,6 @@ export class AxmSpecimenElement extends BaseElement {
       this.#epistemicBadge.hidden = true;
     }
     this.#syncHeaderVisibility();
-  }
-
-  #postToIframe(): void {
-    const win = this.#iframe?.contentWindow;
-    if (!win) return;
-    const state = this.themeStore?.getState();
-    const theme: SpecimenThemeSnapshot = {
-      mode: state?.scheme ?? "system",
-      contrast:
-        state?.regime === "forced"
-          ? "forced"
-          : state?.regime === "hc"
-            ? "high"
-            : "normal",
-    };
-    const msg: SpecimenCommandMessage = {
-      type: "axm-specimen-cmd",
-      lens: this.#lens,
-      theme,
-    };
-    win.postMessage(msg, window.location.origin);
   }
 }
 

@@ -36,8 +36,12 @@ export const evidenceStyles = css`
     );
     --evidence-accent: var(
       --axm-text-link,
-      var(--axm-border-interactive, light-dark(#006bd6, #529fff))
+      var(
+        --axm-focus,
+        var(--axm-border-interactive, light-dark(#006bd6, #529fff))
+      )
     );
+    --evidence-focus: var(--axm-focus, var(--evidence-accent));
     --evidence-positive: var(--axm-positive, light-dark(#29833d, #60dd7f));
     --evidence-negative: var(--axm-negative, light-dark(#cb2930, #f6777b));
     --evidence-font: var(--axm-font-sans, inherit);
@@ -96,7 +100,7 @@ export const evidenceStyles = css`
   }
 
   :is(button, summary, a):focus-visible {
-    outline: 2px solid var(--evidence-accent);
+    outline: 2px solid var(--evidence-focus);
     outline-offset: 2px;
   }
 
