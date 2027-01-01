@@ -2,12 +2,17 @@
   "solution": {
     "@design-axioms/instruments": {
       "impact": "minor",
-      "oldVersion": "0.0.0-bootstrap",
-      "newVersion": "0.1.0-beta.0",
+      "oldVersion": "0.1.0-beta.0",
+      "newVersion": "0.1.0-beta.1",
       "tagName": "beta",
-      "constraints": [],
+      "constraints": [
+        {
+          "impact": "minor",
+          "reason": "Appears in changelog section :rocket: Enhancement"
+        }
+      ],
       "pkgJSONPath": "./package.json"
     }
   },
-  "description": "## Release (2026-12-31)\n\n* @design-axioms/instruments 0.1.0-beta.0 (minor)\n\n#### :rocket: Enhancement\n* `@design-axioms/instruments`\n  * [#1](https://github.com/design-axioms/axiomatic-instruments/pull/1) feat: initial v0 extraction of @design-axioms/instruments (RFC 0005) ([@wycats](https://github.com/wycats))\n"
+  "description": "## Release (2027-01-01)\n\n* @design-axioms/instruments 0.1.0-beta.1 (minor)\n\n#### :rocket: Enhancement\n* `@design-axioms/instruments`\n  * [#6](https://github.com/design-axioms/axiomatic-instruments/pull/6) feat: align with @design-axioms/color@0.1.0-beta.1 state tokens and add ./specimen-frame subpath ([@wycats](https://github.com/wycats))\n\n#### Committers: 1\n- Yehuda Katz ([@wycats](https://github.com/wycats))\n"
 }

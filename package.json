@@ -1,6 +1,6 @@
 {
   "name": "@design-axioms/instruments",
-  "version": "0.1.0-beta.0",
+  "version": "0.1.0-beta.1",
   "description": "Domain-blind reading, inspection, and live specimen surfaces built on Axiomatic's --axm-* solved token contract.",
   "keywords": [
     "accessibility",
