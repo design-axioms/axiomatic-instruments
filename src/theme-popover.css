@@ -100,7 +100,10 @@
 
   .theme-channel-summary:focus-visible {
     outline: 2px solid
-      var(--axm-popover-focus-ring, var(--color-link, currentColor));
+      var(
+        --axm-popover-focus-ring,
+        var(--axm-focus, var(--color-link, currentColor))
+      );
     outline-offset: -2px;
   }
 

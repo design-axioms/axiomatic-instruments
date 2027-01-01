@@ -121,16 +121,23 @@
       }
 
       .axm-specimen-lens:has(input:checked) {
-        border-color: var(--axm-border-interactive, currentColor);
-        background: var(
-          --axm-surface-subtle,
-          color-mix(in oklch, currentColor 8%, transparent)
+        border-color: var(
+          --axm-selection-border,
+          var(--axm-border-interactive, currentColor)
         );
+        background: var(
+          --axm-selection-surface,
+          var(
+            --axm-surface-subtle,
+            color-mix(in oklch, currentColor 8%, transparent)
+          )
+        );
+        color: var(--axm-selection-text, inherit);
         font-weight: 650;
       }
 
       .axm-specimen-lens input[type="radio"]:focus-visible {
-        outline: 2px solid var(--axm-text-link, currentColor);
+        outline: 2px solid var(--axm-focus, var(--axm-text-link, currentColor));
         outline-offset: -2px;
       }
     }
@@ -232,5 +239,14 @@
         background: ButtonText;
       }
     }
+  }
+
+  /* Mounted by @design-axioms/instruments/specimen-frame; intentionally outside
+     the donut @scope so the iframe fills the resizable .axm-specimen-stage. */
+  .axm-specimen-stage > iframe.axm-specimen-iframe {
+    display: block;
+    inline-size: 100%;
+    min-inline-size: 0;
+    border: 0;
   }
 }

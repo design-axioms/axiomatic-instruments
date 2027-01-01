@@ -72,17 +72,25 @@
     }
 
     .seg-radio:has(input:checked) {
-      background: var(--axm-surface, var(--color-background, Canvas));
+      background: var(
+        --axm-selection-surface,
+        var(--axm-surface, var(--color-background, Canvas))
+      );
+      color: var(--axm-selection-text, inherit);
       border-color: var(
-        --axm-border-interactive,
-        color-mix(in oklch, currentColor 20%, transparent)
+        --axm-selection-border,
+        var(
+          --axm-border-interactive,
+          color-mix(in oklch, currentColor 20%, transparent)
+        )
       );
       font-weight: 600;
       box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
     }
 
     .seg-radio input[type="radio"]:focus-visible {
-      outline: 2px solid var(--axm-text-link, var(--color-link, currentColor));
+      outline: 2px solid
+        var(--axm-focus, var(--axm-text-link, var(--color-link, currentColor)));
       outline-offset: -2px;
     }
   }
