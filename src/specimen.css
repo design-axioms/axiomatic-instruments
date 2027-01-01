@@ -240,4 +240,13 @@
       }
     }
   }
+
+  /* Mounted by @design-axioms/instruments/specimen-frame; intentionally outside
+     the donut @scope so the iframe fills the resizable .axm-specimen-stage. */
+  .axm-specimen-stage > iframe.axm-specimen-iframe {
+    display: block;
+    inline-size: 100%;
+    min-inline-size: 0;
+    border: 0;
+  }
 }

@@ -60,7 +60,7 @@ export interface SpecimenFrameConnection<
 > {
   readonly iframe: HTMLIFrameElement;
   /** Merge/update the extra command payload and post immediately to the iframe. */
-  send(payload?: TCommandExtra): void;
+  send(payload?: Partial<TCommandExtra>): void;
   /** Re-send the current lens, theme, and extra payload to the iframe. */
   sync(): void;
   /** Remove all listeners and theme subscriptions. */
@@ -130,6 +130,9 @@ export function connectSpecimenFrame<
     }
     iframe = document.createElement("iframe");
     iframe.className = "axm-specimen-iframe";
+    iframe.style.display = "block";
+    iframe.style.inlineSize = "100%";
+    iframe.style.border = "0";
     iframe.src = src;
     iframe.title =
       options?.title ?? specimen.getAttribute("label") ?? "Live specimen";
@@ -188,9 +191,24 @@ export function connectSpecimenFrame<
 
   return {
     iframe,
-    send(payload?: TCommandExtra) {
+    send(payload?: Partial<TCommandExtra>) {
       if (payload !== undefined) {
-        currentPayload = payload;
+        if (
+          currentPayload !== undefined &&
+          currentPayload !== null &&
+          typeof currentPayload === "object" &&
+          !Array.isArray(currentPayload) &&
+          payload !== null &&
+          typeof payload === "object" &&
+          !Array.isArray(payload)
+        ) {
+          currentPayload = {
+            ...currentPayload,
+            ...payload,
+          } as TCommandExtra;
+        } else {
+          currentPayload = payload as TCommandExtra;
+        }
       }
       post();
     },

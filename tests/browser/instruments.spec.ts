@@ -358,7 +358,16 @@ test("specimen-frame synchronizes lens, theme, and custom commands with a same-o
     const status = document.getElementById("child-status");
     const bridge = createSpecimenIframeBridge({
       onCommand(msg) {
-        status.textContent = msg.lens + ":" + msg.theme.mode + ":" + msg.theme.contrast + ":" + (msg.payload?.rowCount ?? 0);
+        status.textContent =
+          msg.lens +
+          ":" +
+          msg.theme.mode +
+          ":" +
+          msg.theme.contrast +
+          ":" +
+          (msg.payload?.rowCount ?? 0) +
+          ":" +
+          (msg.payload?.variant ?? "none");
         bridge.emitState({
           activeLabel: status.textContent,
           lastEvent: "cmd-applied",
@@ -393,7 +402,7 @@ test("specimen-frame synchronizes lens, theme, and custom commands with a same-o
     host.addEventListener("axm-specimen-state", (e) => window.__states.push(e.detail));
     const conn = connectSpecimenFrame(host, {
       themeStore: store,
-      initialPayload: { rowCount: 3 },
+      initialPayload: { rowCount: 3, variant: "compact" },
     });
     window.__conn = conn;
     window.__store = store;
@@ -435,10 +444,11 @@ test("specimen-frame synchronizes lens, theme, and custom commands with a same-o
 
     await page.evaluate(() => {
       const w = window as unknown as {
-        __host: HTMLElement & { lens: string };
+        __host: HTMLElement & { lens: string; setWidth(px: number): void };
         __store: { setScheme(s: string): void; setRegime(r: string): void };
-        __conn: { send(payload: { rowCount: number }): void };
+        __conn: { send(payload: { rowCount?: number }): void };
       };
+      w.__host.setWidth(240);
       w.__host.lens = "focus";
       w.__store.setScheme("dark");
       w.__store.setRegime("forced");
@@ -449,22 +459,32 @@ test("specimen-frame synchronizes lens, theme, and custom commands with a same-o
       const states =
         (window as unknown as { __states?: Array<{ activeLabel?: string }> })
           .__states ?? [];
-      return states.some((s) => s.activeLabel === "focus:dark:forced:20");
+      return states.some(
+        (s) => s.activeLabel === "focus:dark:forced:20:compact",
+      );
     });
 
     const latest = await page.evaluate(() => {
       const states =
         (window as unknown as { __states?: Array<Record<string, unknown>> })
           .__states ?? [];
-      return states[states.length - 1];
+      const iframe = document.querySelector<HTMLIFrameElement>(
+        "#framed iframe.axm-specimen-iframe",
+      )!;
+      return {
+        state: states[states.length - 1],
+        iframeWidth: Math.round(iframe.getBoundingClientRect().width),
+      };
     });
-    expect(latest?.["activeLabel"]).toBe("focus:dark:forced:20");
+    expect(latest.state?.["activeLabel"]).toBe("focus:dark:forced:20:compact");
     expect(
-      (latest?.["payload"] as { themeAttr?: string; fc?: boolean })?.themeAttr,
+      (latest.state?.["payload"] as { themeAttr?: string; fc?: boolean })
+        ?.themeAttr,
     ).toBe("dark");
     expect(
-      (latest?.["payload"] as { themeAttr?: string; fc?: boolean })?.fc,
+      (latest.state?.["payload"] as { themeAttr?: string; fc?: boolean })?.fc,
     ).toBe(true);
+    expect(latest.iframeWidth).toBe(240);
   } finally {
     await new Promise<void>((resolveClose) =>
       server.close(() => resolveClose()),
